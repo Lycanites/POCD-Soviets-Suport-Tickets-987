@@ -1,3 +1,21 @@
+> [!IMPORTANT]
+> ## Equipos de proyecto: 4 integrantes
+>
+> El proyecto final se hace en **equipos de 4 personas**, no en parejas. Lo más
+> probable es que se junten **dos parejas de prácticas**.
+>
+> **Qué tienen que hacer, a más tardar el martes 1 de diciembre:**
+>
+> 1. Ponerse de acuerdo con otra pareja.
+> 2. Escribir en **este README** los **nombres completos de los 4 integrantes,
+>    en orden alfabético por apellido**.
+> 3. **Los dos repositorios tienen que traer la misma lista de 4 nombres.** La
+>    otra pareja escribe los mismos 4 nombres en el README de *su* repositorio.
+>    Si la lista aparece en uno solo de los dos, el equipo no queda registrado.
+>
+> Las **prácticas se siguen entregando en pareja** y en este mismo repositorio;
+> esto es solo para el proyecto y la presentación final.
+
 ## Integrantes
 
 > **SEMILLA: 987**

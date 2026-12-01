@@ -49,6 +49,10 @@
 
 Tickets_Soporte
 
+## Tema de exposición
+
+[Tickets_Soporte](https://www.kaggle.com/datasets/dhananjayk2609/global-gun-violence-and-civilian-firearms)
+
 ## Estructura del repositorio
 
 ```text

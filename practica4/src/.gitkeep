@@ -1,0 +1,70 @@
+from pathlib import Path
+import json
+import pandas as pd
+
+# Patrones con raw string r"..." (Semana 8, Semana 9 y requisitos de la P4)
+RE_EMAIL = r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$"
+RE_TELEFONO = r"^\d{2}-\d{4}-\d{4}$"
+
+COLUMNAS_POR_TEMA = {
+    "ventas_online": {
+        "categorica": "producto",
+        "numerica_1": "monto_venta",
+        "numerica_2": "minutos_en_sitio",
+        "texto": "comentario_cliente",
+    },
+    "resenas_cursos": {
+        "categorica": "curso",
+        "numerica_1": "calificacion",
+        "numerica_2": "horas_dedicadas",
+        "texto": "observacion_curso",
+    },
+    "boletos_deportivos": {
+        "categorica": "equipo",
+        "numerica_1": "precio_boleto",
+        "numerica_2": "asistencia_partido",
+        "texto": "resumen_partido",
+    },
+    "citas_medicas": {
+        "categorica": "especialidad",
+        "numerica_1": "tiempo_espera_min",
+        "numerica_2": "edad_paciente",
+        "texto": "diagnostico_breve",
+    },
+    "reportes_transito": {
+        "categorica": "zona",
+        "numerica_1": "duracion_incidente_min",
+        "numerica_2": "vehiculos_afectados",
+        "texto": "descripcion_incidente",
+    },
+    "pedidos_domicilio": {
+        "categorica": "tipo_comida",
+        "numerica_1": "monto_pedido",
+        "numerica_2": "distancia_km",
+        "texto": "comentario_pedido",
+    },
+    "streaming_musical": {
+        "categorica": "genero_musical",
+        "numerica_1": "reproducciones",
+        "numerica_2": "calificacion_promedio",
+        "texto": "resena_cancion",
+    },
+    "tickets_soporte": {
+        "categorica": "categoria_problema",
+        "numerica_1": "tiempo_resolucion_hrs",
+        "numerica_2": "nivel_prioridad",
+        "texto": "descripcion_ticket",
+    },
+    "inspeccion_agricola": {
+        "categorica": "cultivo",
+        "numerica_1": "puntaje_calidad",
+        "numerica_2": "porcentaje_humedad",
+        "texto": "nota_calidad",
+    },
+    "reservaciones": {
+        "categorica": "destino",
+        "numerica_1": "precio_noche",
+        "numerica_2": "dias_anticipacion",
+        "texto": "comentario_hospedaje",
+    },
+}

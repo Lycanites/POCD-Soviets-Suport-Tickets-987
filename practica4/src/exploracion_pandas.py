@@ -159,7 +159,7 @@ def comparar_promedio_con_p2(df, col_numerica_1, ruta_p2):
         float(pd.to_numeric(df[col_numerica_1], errors="coerce").mean()), 2
     )
     promedio_p2 = obtener_promedio_p2(ruta_p2, col_numerica_1)
-    diferencia = round(promedio_p4 - promedio_p2, 2)
+    diferencia = round(float(promedio_p4 - promedio_p2), 2)
 
     if diferencia == 0.0:
         nota = (

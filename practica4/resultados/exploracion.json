@@ -1,0 +1,102 @@
+{
+  "archivo": "tickets_soporte-ruido_100000.csv",
+  "pareja": "Rivera Vallejo Axel y Hernandez Castañeda Andre Alain",
+  "seed": 987,
+  "dimensiones": {
+    "filas": 103000,
+    "columnas": 9
+  },
+  "valores_faltantes": {
+    "total": 32959,
+    "por_columna": {
+      "direccion": 4110,
+      "nivel_prioridad": 4115,
+      "categoria_problema": 4126,
+      "email": 4117,
+      "tiempo_resolucion_hrs": 4116,
+      "descripcion_ticket": 4133,
+      "id": 0,
+      "telefono": 4122,
+      "timestamp": 4120
+    }
+  },
+  "duplicados": {
+    "n_filas_duplicadas": 3000,
+    "porcentaje": 2.91
+  },
+  "agrupacion_por_categoria": {
+    "columna": "categoria_problema",
+    "promedio_numerica_1_por_categoria": {
+      "  Conexion  ": 25.44,
+      "  Cuenta  ": 20.25,
+      "  Facturacion  ": 18.29,
+      "  Hardware  ": 20.59,
+      "  Otro  ": 23.69,
+      "  Seguridad  ": 20.19,
+      "  Software  ": 18.4,
+      "CONEXION": 15.53,
+      "CUENTA": 15.06,
+      "Conexion": 18.55,
+      "Cuenta": 20.38,
+      "FACTURACION": 14.93,
+      "Facturacion": 18.95,
+      "HARDWARE": 15.87,
+      "Hardware": 18.4,
+      "OTRO": 15.9,
+      "Otro": 18.31,
+      "SEGURIDAD": 19.22,
+      "SOFTWARE": 20.8,
+      "Seguridad": 17.27,
+      "Software": 18.98,
+      "conexion": 20.2,
+      "cuenta": 17.01,
+      "facturacion": 18.7,
+      "hardware": 18.51,
+      "otro": 18.89,
+      "seguridad": 16.19,
+      "software": 16.09
+    },
+    "categoria_promedio_mas_alto": {
+      "valor": "  Conexion  ",
+      "promedio": 25.44
+    },
+    "categoria_promedio_mas_bajo": {
+      "valor": "FACTURACION",
+      "promedio": 14.93
+    }
+  },
+  "validacion_email": {
+    "patron_usado": "^[^@\\s]+@[^@\\s]+\\.[a-zA-Z]{2,}$",
+    "total_no_nulos": 98883,
+    "validos": 90992,
+    "invalidos": 7891,
+    "porcentaje_invalidos": 7.98,
+    "ejemplos_invalidos": [
+      "valentina_castro35 @ outlook.com",
+      "luisjimenez20yahoo.com",
+      "ana_jimenez23live.com",
+      "juan.martinez49live.com",
+      "ana_flores19@gmail"
+    ]
+  },
+  "validacion_telefono": {
+    "patron_usado": "^\\d{2}-\\d{4}-\\d{4}$",
+    "total_no_nulos": 98878,
+    "validos": 89011,
+    "invalidos": 9867,
+    "porcentaje_invalidos": 9.98,
+    "ejemplos_invalidos": [
+      "(36) 6023-8385",
+      "(59) 8876-4507",
+      "04 2162 7645",
+      "30 5540 9181",
+      "(21) 8775-1619"
+    ]
+  },
+  "comparacion_con_p2": {
+    "promedio_numerica_1_p2_python": 18.67,
+    "promedio_numerica_1_p4_pandas": 18.67,
+    "diferencia": 0.0,
+    "nota": "Revisando tiempo_resolucion_hrs, el promedio que se obtuvo en la P4 con pandas (18.67) es igual al que se había calculado en la P2 (18.67), con una diferencia de 0.0. Esto confirma que al usar pandas y convertir la columna a numérico se mantuvo exactamente el mismo criterio que en la P2."
+  }
+}

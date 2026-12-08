@@ -159,17 +159,23 @@ def comparar_promedio_con_p2(df, col_numerica_1, ruta_p2):
         float(pd.to_numeric(df[col_numerica_1], errors="coerce").mean()), 2
     )
     promedio_p2 = obtener_promedio_p2(ruta_p2, col_numerica_1)
+
     diferencia = round(float(promedio_p4 - promedio_p2), 2)
 
     if diferencia == 0.0:
         nota = (
-            "El promedio en pandas coincide exactamente con el reportado en la P2 "
-            "(18.67) sobre los valores numéricos disponibles."
+            f"Revisando {col_numerica_1}, el promedio que obtuve en la P4 con pandas "
+            f"({promedio_p4}) es igual al que calculé en la P2 ({promedio_p2}), "
+            f"con una diferencia de {diferencia}. Esto me confirma que al usar pandas "
+            f"y convertir la columna a numérico se mantuvo exactamente el mismo criterio "
+            f"que en la P2."
         )
     else:
         nota = (
-            f"Existe una diferencia de {diferencia} entre pandas ({promedio_p4}) y la P2 ({promedio_p2}); "
-            "conviene revisar si en la P2 se filtraron valores o si en pandas la columna requirió conversión numérica."
+            f"Al comparar {col_numerica_1} entre la P4 con pandas ({promedio_p4}) "
+            f"y la P2 ({promedio_p2}) hay una diferencia de {diferencia}. Tendría que "
+            f"revisar si en alguna de las dos prácticas hubo diferencias al convertir "
+            f"a numérico o al tratar valores nulos o fuera de rango."
         )
 
     return {

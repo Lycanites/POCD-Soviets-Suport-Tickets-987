@@ -295,3 +295,20 @@ El resultado se guarda en `practica3/resultados/analisis_numpy.json`.
 > El benchmark evidenció de forma drástica la ventaja de NumPy: mientras que el bucle de Python puro procesa los datos elemento por elemento de forma iterativa, el bloque vectorizado de NumPy realiza el cálculo en milisegundos, logrando un factor de velocidad muy elevado gracias a sus bloques de memoria contigua y ejecución en C.
 >
 > Ademas, se notó que la regla de $\pm 3$ desviaciones estándar sigue incluyendo el ruido numérico heredado de las fases previas (como los tiempos de resolución negativos y valores extremos en el nivel de prioridad). Al tratarse de datos válidos bajo las reglas de esta práctica, dichos valores participan en el cálculo de la media y la desviación estándar, afectando sutilmente la amplitud de los límites de detección.
+
+## Práctica 4 — Exploración con pandas y expresiones regulares
+
+Diagnóstico exploratorio del dataset completo (`tickets_soporte-ruido_100000.csv`, semilla `987`) utilizando `pandas` y expresiones regulares vectorizadas con el *accessor* `.str`, sin modificar el archivo original.
+
+El script `practica4/src/exploracion_pandas.py` calcula:
+
+* las dimensiones del dataset (`filas` y `columnas`) y el total de `valores_faltantes` tanto global como por columna;
+* el conteo y porcentaje de filas duplicadas exactas, junto con la comparación frente a `df["id"].duplicated().sum()`;
+* el promedio de `tiempo_resolucion_hrs` agrupado por `categoria_problema` (`groupby`), identificando la categoría con mayor promedio (y su `n` de registros) y la de menor promedio;
+* la validación de `email` y `telefono` sobre valores no nulos mediante expresiones regulares con `.str.match`, reportando válidos, inválidos, porcentaje de inválidos y hasta 5 ejemplos reales de inválidos por columna;
+* la comparación del promedio general de `tiempo_resolucion_hrs` obtenido con `pandas` frente al reportado en `practica2/resultados/analisis_python.json` (`18.67`).
+
+Para ejecutarlo, desde la raíz del repositorio (con el entorno virtual activo):
+
+```bash
+python3 practica4/src/exploracion_pandas.py

@@ -164,16 +164,16 @@ def comparar_promedio_con_p2(df, col_numerica_1, ruta_p2):
 
     if diferencia == 0.0:
         nota = (
-            f"Revisando {col_numerica_1}, el promedio que obtuve en la P4 con pandas "
-            f"({promedio_p4}) es igual al que calculé en la P2 ({promedio_p2}), "
-            f"con una diferencia de {diferencia}. Esto me confirma que al usar pandas "
+            f"Revisando {col_numerica_1}, el promedio que se obtuvo en la P4 con pandas "
+            f"({promedio_p4}) es igual al que se había calculado en la P2 ({promedio_p2}), "
+            f"con una diferencia de {diferencia}. Esto confirma que al usar pandas "
             f"y convertir la columna a numérico se mantuvo exactamente el mismo criterio "
             f"que en la P2."
         )
     else:
         nota = (
             f"Al comparar {col_numerica_1} entre la P4 con pandas ({promedio_p4}) "
-            f"y la P2 ({promedio_p2}) hay una diferencia de {diferencia}. Tendría que "
+            f"y la P2 ({promedio_p2}) hay una diferencia de {diferencia}. Se tendría que "
             f"revisar si en alguna de las dos prácticas hubo diferencias al convertir "
             f"a numérico o al tratar valores nulos o fuera de rango."
         )

@@ -97,6 +97,6 @@
     "promedio_numerica_1_p2_python": 18.67,
     "promedio_numerica_1_p4_pandas": 18.67,
     "diferencia": 0.0,
-    "nota": "El promedio en pandas coincide exactamente con el reportado en la P2 (18.67) sobre los valores numéricos disponibles."
+    "nota": "Revisando tiempo_resolucion_hrs, el promedio que se obtuvo en la P4 con pandas (18.67) es igual al que se había calculado en la P2 (18.67), con una diferencia de 0.0. Esto confirma que al usar pandas y convertir la columna a numérico se mantuvo exactamente el mismo criterio que en la P2."
   }
 }

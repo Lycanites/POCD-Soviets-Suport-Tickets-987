@@ -34,11 +34,17 @@ def calcular_faltantes_y_duplicados(df):
 
     if "id" in df.columns:
         n_id_duplicados = int(df["id"].duplicated().sum())
+        print(
+            f"Duplicados: filas_identicas={n_filas_duplicadas} | "
+            f"id_repetidos={n_id_duplicados}"
+        )
         if n_id_duplicados != n_filas_duplicadas:
             print(
-                f"Hallazgo README duplicados: filas_duplicadas={n_filas_duplicadas} "
-                f"vs id_duplicados={n_id_duplicados}."
+                f"  Hallazgo: {n_id_duplicados - n_filas_duplicadas} filas repiten "
+                f"un id existente con datos distintos."
             )
+        else:
+            print("  Coinciden: cada id repetido es una copia idéntica de la fila.")
 
     faltantes = {
         "total": total_faltantes,
@@ -55,7 +61,7 @@ def calcular_promedio_por_categoria(df, col_categorica, col_numerica_1):
     valores_num = pd.to_numeric(df[col_numerica_1], errors="coerce")
     resumen = (
         valores_num.groupby(df[col_categorica], dropna=True)
-        .agg(n=("count"), promedio=("mean"))
+        .agg(n="count", promedio="mean")
         .dropna(subset=["promedio"])
     )
 
@@ -66,10 +72,21 @@ def calcular_promedio_por_categoria(df, col_categorica, col_numerica_1):
 
     cat_max = resumen["promedio"].idxmax()
     cat_min = resumen["promedio"].idxmin()
+    cat_mas_grande = resumen["n"].idxmax()
 
     print(
-        f"Grupo con mayor promedio en '{col_categorica}': '{cat_max}' "
-        f"(n={int(resumen.loc[cat_max, 'n'])}, promedio={round(float(resumen.loc[cat_max, 'promedio']), 2)})"
+        f"Mayor promedio en '{col_categorica}': '{cat_max}' "
+        f"(n={int(resumen.loc[cat_max, 'n'])}, "
+        f"promedio={round(float(resumen.loc[cat_max, 'promedio']), 2)})"
+    )
+    print(
+        f"Menor promedio en '{col_categorica}': '{cat_min}' "
+        f"(n={int(resumen.loc[cat_min, 'n'])}, "
+        f"promedio={round(float(resumen.loc[cat_min, 'promedio']), 2)})"
+    )
+    print(
+        f"Grupo más grande: '{cat_mas_grande}' "
+        f"(n={int(resumen.loc[cat_mas_grande, 'n'])})"
     )
 
     return {
@@ -109,6 +126,28 @@ def validar_serie_con_regex(serie, patron):
     }
 
 
+def _buscar_clave_numerica(nodo, claves):
+    """Busca recursivamente la primera clave de `claves` con valor numérico."""
+    if isinstance(nodo, dict):
+        for clave, valor in nodo.items():
+            if (
+                clave in claves
+                and isinstance(valor, (int, float))
+                and not isinstance(valor, bool)
+            ):
+                return float(valor)
+        for valor in nodo.values():
+            encontrado = _buscar_clave_numerica(valor, claves)
+            if encontrado is not None:
+                return encontrado
+    elif isinstance(nodo, list):
+        for elemento in nodo:
+            encontrado = _buscar_clave_numerica(elemento, claves)
+            if encontrado is not None:
+                return encontrado
+    return None
+
+
 def obtener_promedio_p2(ruta_p2, col_numerica_1):
     with ruta_p2.open("r", encoding="utf-8") as archivo:
         datos_p2 = json.load(archivo)
@@ -117,47 +156,42 @@ def obtener_promedio_p2(ruta_p2, col_numerica_1):
     if isinstance(bloque_num_1, dict) and isinstance(
         bloque_num_1.get("promedio"), (int, float)
     ):
+        print("P2: promedio tomado de 'estadisticas_numerica_1.promedio'.")
         return round(float(bloque_num_1["promedio"]), 2)
 
-    claves_posibles = {
+    claves_especificas = {
         f"promedio_{col_numerica_1}",
         "promedio_numerica_1",
         col_numerica_1,
-        "promedio",
     }
+    promedio_p2 = _buscar_clave_numerica(datos_p2, claves_especificas)
+    if promedio_p2 is not None:
+        print("P2: promedio tomado de una clave específica de numerica_1.")
+        return round(promedio_p2, 2)
 
-    def _buscar_numero(nodo):
-        if isinstance(nodo, dict):
-            for clave, valor in nodo.items():
-                if (
-                    clave in claves_posibles
-                    and isinstance(valor, (int, float))
-                    and not isinstance(valor, bool)
-                ):
-                    return float(valor)
-            for valor in nodo.values():
-                encontrado = _buscar_numero(valor)
-                if encontrado is not None:
-                    return encontrado
-        elif isinstance(nodo, list):
-            for elemento in nodo:
-                encontrado = _buscar_numero(elemento)
-                if encontrado is not None:
-                    return encontrado
-        return None
-
-    promedio_p2 = _buscar_numero(datos_p2)
+    promedio_p2 = _buscar_clave_numerica(datos_p2, {"promedio"})
     if promedio_p2 is None:
         raise KeyError(
             f"No se encontró el promedio de '{col_numerica_1}' en '{ruta_p2}'."
         )
+    print(
+        "ADVERTENCIA P2: se usó la primera clave genérica 'promedio'; "
+        "verifica que corresponda a numerica_1."
+    )
     return round(promedio_p2, 2)
 
 
 def comparar_promedio_con_p2(df, col_numerica_1, ruta_p2):
-    promedio_p4 = round(
-        float(pd.to_numeric(df[col_numerica_1], errors="coerce").mean()), 2
+    columna_original = df[col_numerica_1]
+    valores_num = pd.to_numeric(columna_original, errors="coerce")
+
+    n_no_convertibles = int((valores_num.isna() & columna_original.notna()).sum())
+    print(
+        f"dtype de '{col_numerica_1}' al leer: {columna_original.dtype} | "
+        f"no nulos no convertibles a número: {n_no_convertibles}"
     )
+
+    promedio_p4 = round(float(valores_num.mean()), 2)
     promedio_p2 = obtener_promedio_p2(ruta_p2, col_numerica_1)
 
     diferencia = round(float(promedio_p4 - promedio_p2), 2)
@@ -166,16 +200,29 @@ def comparar_promedio_con_p2(df, col_numerica_1, ruta_p2):
         nota = (
             f"Revisando {col_numerica_1}, el promedio que se obtuvo en la P4 con pandas "
             f"({promedio_p4}) es igual al que se había calculado en la P2 ({promedio_p2}), "
-            f"con una diferencia de {diferencia}. Esto confirma que al usar pandas "
-            f"y convertir la columna a numérico se mantuvo exactamente el mismo criterio "
-            f"que en la P2."
+            f"con una diferencia de {diferencia}. Ambas prácticas aplican el mismo "
+            f"criterio al mismo archivo: se ignoran las celdas vacías, se conservan los "
+            f"valores negativos y se promedia sobre los valores numéricos válidos. Esto "
+            f"confirma que pandas no cambió ningún número, solo la cantidad de código."
         )
     else:
+        if n_no_convertibles > 0:
+            causa = (
+                f"pandas leyó la columna como '{columna_original.dtype}' y hay "
+                f"{n_no_convertibles} valores no nulos que no son números; en la P4 "
+                f"se descartan al convertir con to_numeric, así que hay que revisar "
+                f"cómo se trataron en la P2"
+            )
+        else:
+            causa = (
+                "la columna se convirtió completa a numérico en la P4, así que la "
+                "causa más probable es que en la P2 se filtraron valores (por ejemplo, "
+                "los negativos), lo cual no se debía hacer"
+            )
         nota = (
             f"Al comparar {col_numerica_1} entre la P4 con pandas ({promedio_p4}) "
-            f"y la P2 ({promedio_p2}) hay una diferencia de {diferencia}. Se tendría que "
-            f"revisar si en alguna de las dos prácticas hubo diferencias al convertir "
-            f"a numérico o al tratar valores nulos o fuera de rango."
+            f"y la P2 ({promedio_p2}) hay una diferencia de {diferencia}. "
+            f"Revisando la causa: {causa}."
         )
 
     return {

@@ -297,16 +297,19 @@ El resultado se guarda en `practica3/resultados/analisis_numpy.json`.
 > Ademas, se notó que la regla de $\pm 3$ desviaciones estándar sigue incluyendo el ruido numérico heredado de las fases previas (como los tiempos de resolución negativos y valores extremos en el nivel de prioridad). Al tratarse de datos válidos bajo las reglas de esta práctica, dichos valores participan en el cálculo de la media y la desviación estándar, afectando sutilmente la amplitud de los límites de detección.
 
 ### Práctica 4 — Exploración con pandas y expresiones regulares
+
 Diagnóstico exploratorio del dataset completo (`tickets_soporte-ruido_100000.csv`, semilla `987`, 103,000 filas y 9 columnas) utilizando **pandas** y expresiones regulares vectorizadas con el accessor `.str`, sin modificar el archivo original.
 
 El script `practica4/src/exploracion_pandas.py` genera `practica4/resultados/exploracion.json` y calcula:
+
 - **Dimensiones y valores faltantes:** `103000` filas y `9` columnas; `32959` celdas vacías en total, con desglose por columna (`0` en `id` y entre `4110` y `4133` en el resto).
-- **Duplicados:** `3000` filas duplicadas exactas (`2.91%`), contrastando `df.duplicated().sum()` frente a `df["id"].duplicated().sum()` para detectar posibles repeticiones de `id` con registros distintos.
-- **Promedio por categoría sin limpiar:** promedio de `tiempo_resolucion_hrs` agrupado por `categoria_problema` (`groupby`), conservando las categorías tal como aparecen antes de limpiar; el promedio más alto corresponde a `"  Conexion  "` con `25.44` sobre `n = 253` registros, y el más bajo a `"FACTURACION"` con `14.93`.
+- **Duplicados:** `3000` filas duplicadas exactas (`2.91%`). Al contrastar `df.duplicated().sum()` (`3000`) frente a `df["id"].duplicated().sum()` (`3000`), los dos conteos coinciden: cada `id` repetido corresponde a una copia idéntica de la fila, sin registros que compartan `id` con datos distintos.
+- **Promedio por categoría sin limpiar:** promedio de `tiempo_resolucion_hrs` agrupado por `categoria_problema` (`groupby`), conservando las 28 variantes tal como aparecen antes de limpiar (mayúsculas, minúsculas y espacios extra). El promedio más alto corresponde a `"  Conexion  "` con `25.44` sobre solo `n = 253` registros, frente a `n = 12927` del grupo más grande (`"Seguridad"`), por lo que ese máximo proviene de un grupo pequeño y es poco representativo. Lo mismo ocurre con el más bajo, `"FACTURACION"` con `14.93` sobre `n = 265`: los dos extremos salen de variantes mal capturadas, no de las categorías principales.
 - **Validación con regex (`.str.match`):** evaluación sobre valores no nulos para `email` (`^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$`, `7.98%` inválidos sobre `98883` no nulos) y `telefono` (`^\d{2}-\d{4}-\d{4}$`, `9.98%` inválidos sobre `98878` no nulos), reportando válidos, inválidos, porcentaje sobre no nulos y 5 ejemplos reales por columna.
-- **Comparación con la Práctica 2:** contraste del promedio general de `tiempo_resolucion_hrs` en pandas (`18.67`) frente a `practica2/resultados/analisis_python.json` (`18.67`), con diferencia de `0.0` y nota explicativa.
+- **Comparación con la Práctica 2:** contraste del promedio general de `tiempo_resolucion_hrs` en pandas (`18.67`) frente a `practica2/resultados/analisis_python.json` (`18.67`), con diferencia de `0.0`. pandas leyó la columna como `float64` y no hubo valores no vacíos imposibles de convertir a número, así que ambas prácticas promediaron exactamente los mismos valores (sin celdas vacías y conservando los negativos).
 
 Para ejecutarlo desde la raíz del repositorio (con el entorno virtual `.venv` activo):
 
 ```bash
 python3 practica4/src/exploracion_pandas.py
+```

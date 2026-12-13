@@ -10,6 +10,9 @@ Uso (desde la raíz del repositorio):
 from pathlib import Path
 
 import pandas as pd
+import sys
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="UTF-8")
 
 
 pd.set_option("display.max_columns", 30)

@@ -7,15 +7,30 @@ Pregunta: ¿los países con más armas tienen más homicidios?
 Uso (desde la raíz del repositorio):
     python proyecto/src/main.py
 """
-from pathlib import Path
 
-import pandas as pd
+
+
 import sys
 import json
+import warnings
+import logging
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="UTF-8")
+
+warnings.filterwarnings("ignore")
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
+
+MOSTRAR = "--sin-ventanas" not in sys.argv   # python main.py --sin-ventanas → no abre ventanas
+
+FONDO, TEXTO, TEXTO2, REJILLA = "#141414", "#efefef", "#9c9c9c", "#2e2e2e"
+NARANJA, AZUL, AQUA, AMARILLO, GRIS = "#e76624", "#338ced", "#00a888", "#d28e05", "#6a6a6a"
 
 REGION_ES = {
     "Latin America & Caribbean": "Latinoamérica y Caribe",
@@ -126,13 +141,35 @@ def construir_tabla_paises(perfil, panel, bitacora):
     print("Bitácora guardada en resultados/log_limpieza.json")
     return paises
 
+def configurar_estilo():
+    """Tema oscuro común para todas las gráficas de Seaborn y Matplotlib."""
+    sns.set_theme(style="darkgrid", rc={
+        "figure.facecolor": FONDO, "axes.facecolor": FONDO, "savefig.facecolor": FONDO,
+        "axes.edgecolor": REJILLA, "grid.color": REJILLA, "grid.alpha": 0.9,
+        "text.color": TEXTO, "axes.labelcolor": TEXTO2, "axes.titlecolor": TEXTO,
+        "xtick.color": TEXTO2, "ytick.color": TEXTO2, "legend.frameon": False,
+        "axes.titlesize": 14, "axes.titleweight": "bold", "axes.labelsize": 11,
+        "font.family": ["Fira Sans", "DejaVu Sans"],
+    })
+
+def guardar_y_mostrar(fig, nombre):
+    """Guarda la figura (dpi=150, bbox_inches='tight') y después la abre en una ventana."""
+    ruta = FIGURAS / f"{nombre}.png"
+    fig.savefig(ruta, dpi=150, bbox_inches="tight")   # siempre guardar ANTES de plt.show()
+    print(f"  Figura guardada: {ruta.name} ({ruta.stat().st_size / 1024:.0f} KB)")
+    if MOSTRAR:
+        plt.show()
+    plt.close(fig)
+
 def main():
+    configurar_estilo()
     print("Armas y homicidios en el mundo")
     print(f"Datos en: {DATOS}")
     armas, perfil, panel, europa = cargar_datos()
     bitacora = revisar_calidad(armas, perfil, panel, europa)
+    paises = construir_tabla_paises(perfil, panel, bitacora)
 
 
 if __name__ == "__main__":
     main()
-    paises = construir_tabla_paises(perfil, panel, bitacora)
+    

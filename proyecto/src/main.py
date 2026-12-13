@@ -11,9 +11,21 @@ from pathlib import Path
 
 import pandas as pd
 import sys
+import json
+import numpy as np
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="UTF-8")
 
+REGION_ES = {
+    "Latin America & Caribbean": "Latinoamérica y Caribe",
+"Sub-Saharan Africa": "África subsahariana",
+"North America": "Norteamérica",
+"South Asia": "Asia del Sur",
+"East Asia & Pacific": "Asia Oriental y Pacífico",
+"Middle East, North Africa, Afghanistan & Pakistan": "Medio Oriente y N. África",
+"Europe & Central Asia": "Europa y Asia Central",
+}
 
 pd.set_option("display.max_columns", 30)
 pd.set_option("display.width", 140)
@@ -85,6 +97,35 @@ def revisar_calidad(armas, perfil, panel, europa):
                               "duplicados_perfil": dup_perfil, **fuera_de_rango})
     return bitacora
 
+def construir_tabla_paises(perfil, panel, bitacora):
+    """Une el perfil con los promedios del panel: una fila por país. Guarda la bitácora en JSON."""
+    titulo_seccion("3. LIMPIEZA: TABLA POR PAÍS")
+    promedios = panel.groupby("iso3").agg(
+        tasa_homicidio=("homicide_rate", "mean"),
+        tasa_arma=("firearm_homicide_rate", "mean"),
+        pct_con_arma=("firearm_share_of_homicides_pct", "mean"),
+        gini=("gini_index", "mean"),
+        pib_pc=("gdp_per_capita_usd", "mean"),
+        desempleo=("unemployment_pct", "mean"),
+        urbana_pct=("urban_population_pct", "mean"),
+        anios_con_dato=("homicide_rate", "count"),
+    )
+    paises = perfil[["iso3", "country", "region", "income_group", "firearms_per_100_people",
+            "avg_2013_2022_firearm_homicide_rate", "latest_homicide_rate", "population_2017"]].merge(
+        promedios, on="iso3", how="left")
+    paises["region_es"] = paises["region"].map(REGION_ES)
+    paises["grupo"] = np.where(paises["region"] == "Latin America & Caribbean", "Latinoamérica y Caribe",
+    np.where(paises["region"] == "Europe & Central Asia", "Europa y Asia Central", "Resto del mundo"))
+    bitacora["pasos"].append({"paso": "tabla_por_pais", "filas_entrada_panel": int(len(panel)),
+            "filas_salida": int(len(paises)),
+            "paises_con_tasa_homicidio": int(paises["tasa_homicidio"].notna().sum())})
+    bitacora["filas_salida"] = int(len(paises))
+    with open(RESULTADOS / "log_limpieza.json", "w", encoding="utf-8") as f:
+        json.dump(bitacora, f, ensure_ascii=False, indent=2)
+    print(f"Tabla por país: {paises.shape[0]} filas × {paises.shape[1]} columnas")
+    print("Bitácora guardada en resultados/log_limpieza.json")
+    return paises
+
 def main():
     print("Armas y homicidios en el mundo")
     print(f"Datos en: {DATOS}")
@@ -94,3 +135,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    paises = construir_tabla_paises(perfil, panel, bitacora)

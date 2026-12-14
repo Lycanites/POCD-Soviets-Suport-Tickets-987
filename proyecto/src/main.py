@@ -270,6 +270,34 @@ def armas_por_region(h1):
     g.figure.suptitle("Dentro de Europa y de Latinoamérica tampoco aparece una relación clara",
                       fontsize=16, fontweight="bold", x=0.02, ha="left", y=1.03)
     guardar_y_mostrar(g.figure, "04_armas_por_region")
+    
+def desigualdad_pairplot(paises):
+    """Hallazgo 2: Pearson contra Spearman para Gini y PIB, y pairplot de las variables clave."""
+    titulo_seccion("8. HALLAZGO 2: LA DESIGUALDAD ACOMPAÑA A LA VIOLENCIA")
+    socio = paises.dropna(subset=["tasa_homicidio", "gini", "pib_pc"])
+    comparacion = pd.DataFrame({
+    "variable": ["Gini (desigualdad)", "PIB per cápita"],
+    "Pearson": [socio[["tasa_homicidio", "gini"]].corr().iloc[0, 1],
+    socio[["tasa_homicidio", "pib_pc"]].corr().iloc[0, 1]],
+    "Spearman": [socio[["tasa_homicidio", "gini"]].corr("spearman").iloc[0, 1],
+    socio[["tasa_homicidio", "pib_pc"]].corr("spearman").iloc[0, 1]],
+    }).round(2)
+    print(f"n = {len(socio)} países")
+    print(comparacion.to_string(index=False))
+    pp = paises.dropna(subset=["tasa_homicidio", "gini", "pib_pc", "firearms_per_100_people"]).copy()
+    pp = pp[pp["tasa_homicidio"] > 0]
+    pp["Homicidios (log10)"] = np.log10(pp["tasa_homicidio"])
+    pp["Gini"] = pp["gini"]
+    pp["PIB per cápita (log10)"] = np.log10(pp["pib_pc"])
+    pp["Armas por 100 hab. (log10)"] = np.log10(pp["firearms_per_100_people"].clip(lower=0.05))
+    g = sns.pairplot(pp, vars=["Homicidios (log10)", "Gini", "PIB per cápita (log10)", "Armas por 100 hab. (log10)"],
+    hue="grupo", palette=PALETA_GRUPOS, corner=True, height=2.8,
+    plot_kws={"s": 38, "edgecolor": FONDO, "alpha": 0.85}, diag_kws={"fill": True, "alpha": 0.35})
+    g.figure.suptitle(f"La desigualdad separa a los países; las armas no ({len(pp)} países)",
+    fontsize=16, fontweight="bold", x=0.02, ha="left", y=1.02)
+    sns.move_legend(g, "upper right", bbox_to_anchor=(0.92, 0.92), title="")
+    guardar_y_mostrar(g.figure, "05_pairplot")
+    return socio, comparacion
 
 def main():
     configurar_estilo()
@@ -281,6 +309,7 @@ def main():
     estadistica_descriptiva(paises)
     h1, h1b, r_spearman, r_pearson, r_share = correlacion_armas(paises)
     armas_por_region(h1)
+    socio, comparacion = desigualdad_pairplot(paises)
 
 if __name__ == "__main__":
     main()

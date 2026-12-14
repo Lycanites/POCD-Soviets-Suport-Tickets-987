@@ -1,0 +1,91 @@
+{
+  "proyecto": "Armas y homicidios en el mundo",
+  "n_paises": 217,
+  "estadisticas_tasa_homicidio": {
+    "n": 187,
+    "media": 7.63,
+    "desviacion_estandar": 10.4,
+    "minimo": 0.3,
+    "percentil_25": 1.37,
+    "mediana": 3.61,
+    "percentil_75": 8.59,
+    "maximo": 55.72,
+    "sesgo": 2.45
+  },
+  "estadisticas_armas_por_100": {
+    "n": 216,
+    "media": 9.67,
+    "desviacion_estandar": 12.3,
+    "minimo": 0.0,
+    "percentil_25": 2.08,
+    "mediana": 5.35,
+    "percentil_75": 13.62,
+    "maximo": 120.5,
+    "sesgo": 4.14
+  },
+  "outliers_iqr": {
+    "tasa_homicidio_ultimo_anio": {
+      "Q1": 0.95,
+      "Q3": 7.63,
+      "IQR": 6.68,
+      "limite_inferior": -9.07,
+      "limite_superior": 17.65,
+      "n_outliers": 22,
+      "porcentaje": 11.76
+    },
+    "atipicos_si_se_calcula_por_region": 10
+  },
+  "correlaciones": {
+    "armas_vs_homicidio_por_arma": {
+      "n": 96,
+      "spearman": 0.01,
+      "pearson": -0.09,
+      "interpretacion": "débil positiva"
+    },
+    "tasa_homicidio_vs_pct_con_arma": {
+      "n": 98,
+      "spearman": 0.55,
+      "interpretacion": "moderada positiva"
+    },
+    "tasa_homicidio_vs_gini": {
+      "n": 136,
+      "spearman": 0.65,
+      "pearson": 0.58,
+      "interpretacion": "moderada positiva"
+    }
+  },
+  "violencia_de_pareja": {
+    "observaciones": 707,
+    "paises": 81,
+    "mediana_pct_mujeres": 33.29,
+    "mediana_pct_hombres": 2.37
+  },
+  "tendencia_temporal": {
+    "mediana_tasa_por_anio": {
+      "2000": 3.05,
+      "2001": 4.1,
+      "2002": 3.64,
+      "2003": 3.97,
+      "2004": 3.29,
+      "2005": 3.34,
+      "2006": 3.33,
+      "2007": 2.73,
+      "2008": 3.49,
+      "2009": 3.02,
+      "2010": 3.18,
+      "2011": 2.75,
+      "2012": 3.19,
+      "2013": 2.53,
+      "2014": 2.69,
+      "2015": 2.28,
+      "2016": 2.66,
+      "2017": 2.47,
+      "2018": 2.38,
+      "2019": 2.33,
+      "2020": 2.66,
+      "2021": 2.5,
+      "2022": 2.27
+    },
+    "nota": "Solo años con al menos 100 países con dato"
+  }
+}

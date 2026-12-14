@@ -197,6 +197,42 @@ def estadistica_descriptiva(paises):
     fig.tight_layout()
     guardar_y_mostrar(fig, "01_distribucion_tasa")
 
+def atipicos_por_iqr(paises):
+    """Compara los atípicos por IQR calculados con todo el mundo contra los calculados por región."""
+    titulo_seccion("5. OUTLIERS POR IQR: LA TRAMPA DE LA MEZCLA")
+    ult = paises.dropna(subset=["latest_homicide_rate"]).copy()
+    q1, q3 = ult["latest_homicide_rate"].quantile([0.25, 0.75])
+    lim_global = q3 + 1.5 * (q3 - q1)
+    atipicos_global = ult[ult["latest_homicide_rate"] > lim_global]
+    pct_latam = (atipicos_global["region"] == "Latin America & Caribbean").mean() * 100
+    print(f"Límite superior global: {lim_global:.2f}")
+    print(f"Atípicos globales: {len(atipicos_global)} de {len(ult)} países; {pct_latam:.0f}% son latinoamericanos")
+
+    def atipicos_region(g):
+        a, b = g["latest_homicide_rate"].quantile([0.25, 0.75])
+        return int((g["latest_homicide_rate"] > b + 1.5 * (b - a)).sum())
+
+    por_region = ult.groupby("region_es").apply(atipicos_region)
+    print(f"Atípicos si el IQR se calcula dentro de cada región: {por_region.sum()}")
+    print(por_region.to_string())
+
+    orden = ult.groupby("region_es")["latest_homicide_rate"].median().sort_values(ascending=False).index
+    ult["es_latam"] = np.where(ult["region"] == "Latin America & Caribbean", "Latinoamérica y Caribe", "Otras regiones")
+    ult["log_tasa"] = np.log10(ult["latest_homicide_rate"].clip(lower=0.05))
+
+    fig, ax = plt.subplots(figsize=(13, 7))
+    sns.boxenplot(data=ult, y="region_es", x="log_tasa", order=orden, hue="es_latam",
+                  palette={"Latinoamérica y Caribe": NARANJA, "Otras regiones": GRIS}, ax=ax, legend=False)
+    sns.stripplot(data=ult, y="region_es", x="log_tasa", order=orden, color=TEXTO, size=3.5, alpha=0.6, ax=ax)
+    ax.axvline(np.log10(lim_global), color=TEXTO, ls="--", lw=1.4)
+    ax.text(np.log10(lim_global) + 0.03, 6.35, f"límite IQR global = {lim_global:.1f}", color=TEXTO, fontsize=10)
+    eje_log(ax.xaxis)
+    ax.set(title=f"El IQR global marca {len(atipicos_global)} países como atípicos; el {pct_latam:.0f}% son latinoamericanos",
+           xlabel="Homicidios por 100 mil hab. (último año disponible, escala log)", ylabel="")
+    guardar_y_mostrar(fig, "02_outliers_por_region")
+    return ult, por_region
+
+
 def main():
     configurar_estilo()
     print("Armas y homicidios en el mundo")
@@ -205,6 +241,7 @@ def main():
     bitacora = revisar_calidad(armas, perfil, panel, europa)
     paises = construir_tabla_paises(perfil, panel, bitacora)
     estadistica_descriptiva(paises)
+    ult, por_region = atipicos_por_iqr(paises)
 
 
 if __name__ == "__main__":

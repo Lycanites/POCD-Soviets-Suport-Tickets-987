@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+from matplotlib.ticker import FuncFormatter, MultipleLocator
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="UTF-8")
@@ -41,6 +42,8 @@ REGION_ES = {
 "Middle East, North Africa, Afghanistan & Pakistan": "Medio Oriente y N. África",
 "Europe & Central Asia": "Europa y Asia Central",
 }
+
+LOG_FMT = FuncFormatter(lambda v, _: f"{10 ** v:g}") # ejes guardados en log10 → etiquetas en valores reales
 
 pd.set_option("display.max_columns", 30)
 pd.set_option("display.width", 140)
@@ -161,6 +164,39 @@ def guardar_y_mostrar(fig, nombre):
         plt.show()
     plt.close(fig)
 
+def eje_log(eje):
+    """Marcas en potencias de 10 (0.01, 0.1, 1, 10...) para ejes que guardan log10."""
+    eje.set_major_locator(MultipleLocator(1))
+    eje.set_major_formatter(LOG_FMT)
+    
+def estadistica_descriptiva(paises):
+    """Media, mediana y sesgo de la tasa de homicidio, con histograma normal y en escala log."""
+    titulo_seccion("4. ESTADÍSTICA DESCRIPTIVA: EL PAÍS PROMEDIO NO EXISTE")
+    tasa = paises["tasa_homicidio"].dropna()
+    resumen = pd.Series({
+    "países": len(tasa), "media": tasa.mean(), "mediana": tasa.median(),
+    "desviación estándar": tasa.std(), "mínimo": tasa.min(), "máximo": tasa.max(),
+    "sesgo": tasa.skew(), "sesgo en log10": np.log10(tasa[tasa > 0]).skew(),
+    }).round(2)
+    print(resumen.to_string())
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+    sns.histplot(tasa, bins=40, color=NARANJA, edgecolor=FONDO, ax=axes[0])
+    axes[0].axvline(tasa.mean(), color=TEXTO, ls="--", lw=1.5, label=f"media {tasa.mean():.1f}")
+    axes[0].axvline(tasa.median(), color=AZUL, lw=2, label=f"mediana {tasa.median():.1f}")
+    axes[0].set(title="Escala normal: sesgada a la derecha",
+    xlabel="Homicidios por 100 mil hab. (promedio del país)", ylabel="Número de países")
+    axes[0].legend()
+    sns.histplot(np.log10(tasa[tasa > 0]), bins=30, color=NARANJA, edgecolor=FONDO, ax=axes[1])
+    axes[1].axvline(np.log10(tasa.median()), color=AZUL, lw=2, label=f"mediana {tasa.median():.1f}")
+    eje_log(axes[1].xaxis)
+    axes[1].set(title="Escala log: casi simétrica", xlabel="Homicidios por 100 mil hab. (escala log)",
+    ylabel="Número de países")
+    axes[1].legend()
+    fig.suptitle("La tasa de homicidio está muy sesgada: la media duplica a la mediana",
+    fontsize=16, fontweight="bold", x=0.02, ha="left")
+    fig.tight_layout()
+    guardar_y_mostrar(fig, "01_distribucion_tasa")
+
 def main():
     configurar_estilo()
     print("Armas y homicidios en el mundo")
@@ -168,6 +204,7 @@ def main():
     armas, perfil, panel, europa = cargar_datos()
     bitacora = revisar_calidad(armas, perfil, panel, europa)
     paises = construir_tabla_paises(perfil, panel, bitacora)
+    estadistica_descriptiva(paises)
 
 
 if __name__ == "__main__":

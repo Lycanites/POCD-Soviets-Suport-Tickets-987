@@ -1,0 +1,62 @@
+{
+  "fuentes": {
+    "civilian_firearms_2017": {
+      "filas": 230,
+      "columnas": 10
+    },
+    "country_gun_profile": {
+      "filas": 217,
+      "columnas": 20
+    },
+    "firearm_homicides_country_year": {
+      "filas": 3120,
+      "columnas": 24
+    },
+    "homicide_long_run_western_europe": {
+      "filas": 751,
+      "columnas": 5
+    }
+  },
+  "pasos": [
+    {
+      "paso": "union_por_iso3",
+      "nombres_distintos_en_ambas_tablas": 36,
+      "solo_en_armas": [
+        "Christmas Island",
+        "Northern Cyprus",
+        "Falkland Islands",
+        "England & Wales",
+        "Northern Ireland",
+        "Scotland",
+        "Guadeloupe",
+        "French Guiana",
+        "Montserrat",
+        "Martinique",
+        "Réunion",
+        "Puntland",
+        "Somaliland",
+        "Taiwan",
+        "Holy See"
+      ],
+      "solo_en_perfil": [
+        "United Kingdom",
+        "Isle of Man"
+      ]
+    },
+    {
+      "paso": "duplicados_y_rangos",
+      "duplicados_panel": 0,
+      "duplicados_perfil": 0,
+      "tasas_negativas": 0,
+      "porcentaje_con_arma_fuera_0_100": 0,
+      "anios_fuera_2000_2024": 0
+    },
+    {
+      "paso": "tabla_por_pais",
+      "filas_entrada_panel": 3120,
+      "filas_salida": 217,
+      "paises_con_tasa_homicidio": 187
+    }
+  ],
+  "filas_salida": 217
+}

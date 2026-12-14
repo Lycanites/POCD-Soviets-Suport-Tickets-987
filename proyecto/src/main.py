@@ -332,6 +332,50 @@ def brecha_por_sexo(panel):
     print(tasas_sexo.round(2).sort_values("hombres por cada mujer", ascending=False).to_string())
     return tasas_sexo
 
+def violencia_de_pareja(panel, tasas_sexo):
+    """Qué parte de los homicidios de cada sexo cometió la pareja; figura con las dos medidas."""
+    titulo_seccion("11. HALLAZGO 3: VIOLENCIA DE PAREJA")
+    ipv = panel.dropna(subset=["ipv_female_victim_rate", "female_homicide_rate", "ipv_male_victim_rate",
+                               "male_homicide_rate"])
+    ipv = ipv[(ipv["female_homicide_rate"] > 0) & (ipv["male_homicide_rate"] > 0)].copy()
+    ipv["Mujeres"] = ipv["ipv_female_victim_rate"] / ipv["female_homicide_rate"] * 100
+    ipv["Hombres"] = ipv["ipv_male_victim_rate"] / ipv["male_homicide_rate"] * 100
+    print(f"{len(ipv)} observaciones país-año de {ipv['iso3'].nunique()} países")
+    print(f"Mediana: {ipv['Mujeres'].median():.1f}% de las mujeres asesinadas vs. "
+          f"{ipv['Hombres'].median():.1f}% de los hombres, por su pareja")
+    ipv_largo = ipv.melt(id_vars=["iso3", "region"], value_vars=["Mujeres", "Hombres"],
+                         var_name="Víctimas", value_name="% por pareja")
+    ipv_largo["region_es"] = ipv_largo["region"].map(REGION_ES)
+
+    fig, axes = plt.subplots(1, 2, figsize=(17, 7), gridspec_kw={"width_ratios": [1, 1.15]})
+    ts = tasas_sexo.sort_values("male_homicide_rate", ascending=False)
+    largo = ts[["male_homicide_rate", "female_homicide_rate"]].rename(
+        columns={"male_homicide_rate": "Hombres", "female_homicide_rate": "Mujeres"}).reset_index().melt(
+        id_vars="region", var_name="Víctimas", value_name="tasa")
+    sns.barplot(data=largo, y="region", x="tasa", hue="Víctimas", palette={"Hombres": AZUL, "Mujeres": AQUA}, ax=axes[0])
+    for i, (_, fila) in enumerate(ts.iterrows()):
+        axes[0].text(fila["male_homicide_rate"] + 0.4, i - 0.2, f"{fila['hombres por cada mujer']:.1f}×",
+                     va="center", color=TEXTO, fontsize=10)
+    axes[0].set(title="Víctimas por 100 mil hab. (mediana 2013–2022)", xlabel="Homicidios por 100 mil hab.", ylabel="")
+    axes[0].legend(title="")
+
+    orden_ipv = (ipv_largo[ipv_largo["Víctimas"] == "Mujeres"].groupby("region_es")["% por pareja"]
+                 .median().sort_values(ascending=False).index)
+    sns.barplot(data=ipv_largo, y="region_es", x="% por pareja", hue="Víctimas", order=orden_ipv, estimator="median",
+                errorbar=None, palette={"Hombres": AZUL, "Mujeres": AQUA}, ax=axes[1])
+    axes[1].axvline(ipv["Mujeres"].median(), color=TEXTO, ls="--", lw=1.2)
+    axes[1].text(ipv["Mujeres"].median() + 0.8, len(orden_ipv) - 0.55,
+                 f"mediana mujeres: {ipv['Mujeres'].median():.0f}%", color=TEXTO, fontsize=10)
+    axes[1].set(title="% de los homicidios cometidos por la pareja (mediana)", xlabel="% de las víctimas de cada sexo",
+                ylabel="")
+    axes[1].legend(title="", loc="lower right")
+    fig.suptitle("Los hombres mueren más; a las mujeres las mata su pareja",
+                 fontsize=16, fontweight="bold", x=0.02, ha="left")
+    fig.tight_layout()
+    guardar_y_mostrar(fig, "07_hallazgo3_sexo_pareja")
+    return ipv
+
+
 def main():
     configurar_estilo()
     print("Armas y homicidios en el mundo")
@@ -345,6 +389,7 @@ def main():
     socio, comparacion = desigualdad_pairplot(paises)
     mapa_calor_correlaciones(paises)
     tasas_sexo = brecha_por_sexo(panel)
+    ipv = violencia_de_pareja(panel, tasas_sexo)
 
 if __name__ == "__main__":
     main()

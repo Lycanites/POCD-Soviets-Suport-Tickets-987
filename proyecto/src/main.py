@@ -248,6 +248,29 @@ def correlacion_armas(paises):
     guardar_y_mostrar(fig, "03_hallazgo1_armas")
     return h1, h1b, r_spearman, r_pearson, r_share
 
+def armas_por_region(h1):
+    """Revisa si la relación armas-homicidios aparece dentro de cada región (al menos 8 países)."""
+    titulo_seccion("7. HALLAZGO 1: ¿Y DENTRO DE CADA REGIÓN?")
+    x, y = "firearms_per_100_people", "avg_2013_2022_firearm_homicide_rate"
+    conteo = h1["region_es"].value_counts()
+    reg_ok = conteo[conteo >= 8].index
+    por_reg = (h1[h1["region_es"].isin(reg_ok)].groupby("region_es")[[x, y]]
+               .apply(lambda g: pd.Series({"n": len(g), "spearman": round(g.corr("spearman").iloc[0, 1], 2)})))
+    print(por_reg.to_string())
+
+    g = sns.lmplot(data=h1[h1["region_es"].isin(reg_ok)], x="log_armas", y="log_tasa_arma", col="region_es",
+                   col_wrap=2, height=4.2, aspect=1.5, scatter_kws={"s": 45, "color": NARANJA, "alpha": 0.85},
+                   line_kws={"color": TEXTO, "lw": 1.5}, facet_kws={"sharex": True, "sharey": True})
+    for ax in g.axes.flat:
+        eje_log(ax.xaxis)
+        eje_log(ax.yaxis)
+        ax.set_ylim(-2.8, 2.0)
+    g.set_titles("{col_name}")
+    g.set_axis_labels("Armas por cada 100 hab. (log)", "Homicidios por arma (log)")
+    g.figure.suptitle("Dentro de Europa y de Latinoamérica tampoco aparece una relación clara",
+                      fontsize=16, fontweight="bold", x=0.02, ha="left", y=1.03)
+    guardar_y_mostrar(g.figure, "04_armas_por_region")
+
 def main():
     configurar_estilo()
     print("Armas y homicidios en el mundo")
@@ -257,7 +280,7 @@ def main():
     paises = construir_tabla_paises(perfil, panel, bitacora)
     estadistica_descriptiva(paises)
     h1, h1b, r_spearman, r_pearson, r_share = correlacion_armas(paises)
-
+    armas_por_region(h1)
 
 if __name__ == "__main__":
     main()

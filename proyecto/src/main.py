@@ -44,6 +44,7 @@ REGION_ES = {
 }
 
 LOG_FMT = FuncFormatter(lambda v, _: f"{10 ** v:g}") # ejes guardados en log10 → etiquetas en valores reales
+PALETA_GRUPOS = {"Latinoamérica y Caribe": NARANJA, "Europa y Asia Central": AZUL, "Resto del mundo": GRIS}
 
 pd.set_option("display.max_columns", 30)
 pd.set_option("display.width", 140)
@@ -197,41 +198,55 @@ def estadistica_descriptiva(paises):
     fig.tight_layout()
     guardar_y_mostrar(fig, "01_distribucion_tasa")
 
-def atipicos_por_iqr(paises):
-    """Compara los atípicos por IQR calculados con todo el mundo contra los calculados por región."""
-    titulo_seccion("5. OUTLIERS POR IQR: LA TRAMPA DE LA MEZCLA")
-    ult = paises.dropna(subset=["latest_homicide_rate"]).copy()
-    q1, q3 = ult["latest_homicide_rate"].quantile([0.25, 0.75])
-    lim_global = q3 + 1.5 * (q3 - q1)
-    atipicos_global = ult[ult["latest_homicide_rate"] > lim_global]
-    pct_latam = (atipicos_global["region"] == "Latin America & Caribbean").mean() * 100
-    print(f"Límite superior global: {lim_global:.2f}")
-    print(f"Atípicos globales: {len(atipicos_global)} de {len(ult)} países; {pct_latam:.0f}% son latinoamericanos")
-
-    def atipicos_region(g):
-        a, b = g["latest_homicide_rate"].quantile([0.25, 0.75])
-        return int((g["latest_homicide_rate"] > b + 1.5 * (b - a)).sum())
-
-    por_region = ult.groupby("region_es").apply(atipicos_region)
-    print(f"Atípicos si el IQR se calcula dentro de cada región: {por_region.sum()}")
-    print(por_region.to_string())
-
-    orden = ult.groupby("region_es")["latest_homicide_rate"].median().sort_values(ascending=False).index
-    ult["es_latam"] = np.where(ult["region"] == "Latin America & Caribbean", "Latinoamérica y Caribe", "Otras regiones")
-    ult["log_tasa"] = np.log10(ult["latest_homicide_rate"].clip(lower=0.05))
-
-    fig, ax = plt.subplots(figsize=(13, 7))
-    sns.boxenplot(data=ult, y="region_es", x="log_tasa", order=orden, hue="es_latam",
-                  palette={"Latinoamérica y Caribe": NARANJA, "Otras regiones": GRIS}, ax=ax, legend=False)
-    sns.stripplot(data=ult, y="region_es", x="log_tasa", order=orden, color=TEXTO, size=3.5, alpha=0.6, ax=ax)
-    ax.axvline(np.log10(lim_global), color=TEXTO, ls="--", lw=1.4)
-    ax.text(np.log10(lim_global) + 0.03, 6.35, f"límite IQR global = {lim_global:.1f}", color=TEXTO, fontsize=10)
-    eje_log(ax.xaxis)
-    ax.set(title=f"El IQR global marca {len(atipicos_global)} países como atípicos; el {pct_latam:.0f}% son latinoamericanos",
-           xlabel="Homicidios por 100 mil hab. (último año disponible, escala log)", ylabel="")
-    guardar_y_mostrar(fig, "02_outliers_por_region")
-    return ult, por_region
-
+def correlacion_armas(paises):
+    """Hallazgo 1: correlación entre armas y homicidios por arma, y entre violencia y % con arma."""
+    titulo_seccion("6. HALLAZGO 1: LAS ARMAS NO PREDICEN LA VIOLENCIA, PERO LA VIOLENCIA USA ARMAS")
+    x, y = "firearms_per_100_people", "avg_2013_2022_firearm_homicide_rate"
+    h1 = paises.dropna(subset=[x, y]).copy()
+    r_spearman = h1[[x, y]].corr("spearman").iloc[0, 1]
+    r_pearson = h1[[x, y]].corr().iloc[0, 1]
+    sin_usa = h1[h1["iso3"] != "USA"]
+    h1b = paises.dropna(subset=["tasa_homicidio", "pct_con_arma"]).copy()
+    r_share = h1b[["tasa_homicidio", "pct_con_arma"]].corr("spearman").iloc[0, 1]
+    tabla = pd.DataFrame({
+    "relación": ["armas vs. homicidio por arma", "armas vs. homicidio por arma (sin EE. UU.)",
+    "tasa de homicidio vs. % con arma"],
+    "n países": [len(h1), len(sin_usa), len(h1b)],
+    "Pearson": [round(r_pearson, 2), round(sin_usa[[x, y]].corr().iloc[0, 1], 2),
+    round(h1b[["tasa_homicidio", "pct_con_arma"]].corr().iloc[0, 1], 2)],
+    "Spearman": [round(r_spearman, 2), round(sin_usa[[x, y]].corr("spearman").iloc[0, 1], 2), round(r_share, 2)],
+    })
+    print(tabla.to_string(index=False))
+    h1["log_armas"] = np.log10(h1[x])
+    h1["log_tasa_arma"] = np.log10(h1[y].clip(lower=0.003))
+    h1b["log_tasa"] = np.log10(h1b["tasa_homicidio"].clip(lower=0.05))
+    fig, axes = plt.subplots(1, 2, figsize=(16, 7))
+    sns.regplot(data=h1, x="log_armas", y="log_tasa_arma", scatter=False, color=TEXTO2, ax=axes[0],
+    line_kws={"lw": 1.5, "ls": "--"})
+    sns.scatterplot(data=h1, x="log_armas", y="log_tasa_arma", hue="grupo", palette=PALETA_GRUPOS, s=70,
+    edgecolor=FONDO, ax=axes[0])
+    usa = h1[h1["iso3"] == "USA"].iloc[0]
+    axes[0].annotate("EE. UU.", (usa["log_armas"], usa["log_tasa_arma"]), xytext=(-55, 12),
+    textcoords="offset points", color=TEXTO)
+    eje_log(axes[0].xaxis)
+    eje_log(axes[0].yaxis)
+    axes[0].set(title=f"Armas vs. homicidios por arma: ρ = {r_spearman:.2f}",
+    xlabel="Armas civiles por cada 100 hab. (2017, escala log)",
+    ylabel="Homicidios por arma por 100 mil hab. (escala log)")
+    axes[0].legend(title="")
+    sns.regplot(data=h1b, x="log_tasa", y="pct_con_arma", scatter=False, color=TEXTO2, ax=axes[1],
+    line_kws={"lw": 1.5, "ls": "--"})
+    sns.scatterplot(data=h1b, x="log_tasa", y="pct_con_arma", hue="grupo", palette=PALETA_GRUPOS, s=70,
+    edgecolor=FONDO, ax=axes[1], legend=False)
+    eje_log(axes[1].xaxis)
+    axes[1].set(title=f"Violencia vs. uso de armas: ρ = {r_share:.2f}", ylim=(0, 100),
+    xlabel="Homicidios por 100 mil hab. (promedio del país, escala log)",
+    ylabel="% de homicidios cometidos con arma")
+    fig.suptitle("Las armas no predicen la violencia, pero donde hay violencia, las armas son el medio",
+    fontsize=16, fontweight="bold", x=0.02, ha="left")
+    fig.tight_layout()
+    guardar_y_mostrar(fig, "03_hallazgo1_armas")
+    return h1, h1b, r_spearman, r_pearson, r_share
 
 def main():
     configurar_estilo()
@@ -241,7 +256,7 @@ def main():
     bitacora = revisar_calidad(armas, perfil, panel, europa)
     paises = construir_tabla_paises(perfil, panel, bitacora)
     estadistica_descriptiva(paises)
-    ult, por_region = atipicos_por_iqr(paises)
+    h1, h1b, r_spearman, r_pearson, r_share = correlacion_armas(paises)
 
 
 if __name__ == "__main__":

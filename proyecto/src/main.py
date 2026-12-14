@@ -198,6 +198,43 @@ def estadistica_descriptiva(paises):
     fig.tight_layout()
     guardar_y_mostrar(fig, "01_distribucion_tasa")
 
+
+def atipicos_por_iqr(paises):
+    """Compara los atípicos por IQR calculados con todo el mundo contra los calculados por región."""
+    titulo_seccion("5. OUTLIERS POR IQR: LA TRAMPA DE LA MEZCLA")
+    ult = paises.dropna(subset=["latest_homicide_rate"]).copy()
+    q1, q3 = ult["latest_homicide_rate"].quantile([0.25, 0.75])
+    lim_global = q3 + 1.5 * (q3 - q1)
+    atipicos_global = ult[ult["latest_homicide_rate"] > lim_global]
+    pct_latam = (atipicos_global["region"] == "Latin America & Caribbean").mean() * 100
+    print(f"Límite superior global: {lim_global:.2f}")
+    print(f"Atípicos globales: {len(atipicos_global)} de {len(ult)} países; {pct_latam:.0f}% son latinoamericanos")
+
+    def atipicos_region(g):
+        a, b = g["latest_homicide_rate"].quantile([0.25, 0.75])
+        return int((g["latest_homicide_rate"] > b + 1.5 * (b - a)).sum())
+
+    por_region = ult.groupby("region_es").apply(atipicos_region)
+    print(f"Atípicos si el IQR se calcula dentro de cada región: {por_region.sum()}")
+    print(por_region.to_string())
+
+    orden = ult.groupby("region_es")["latest_homicide_rate"].median().sort_values(ascending=False).index
+    ult["es_latam"] = np.where(ult["region"] == "Latin America & Caribbean", "Latinoamérica y Caribe", "Otras regiones")
+    ult["log_tasa"] = np.log10(ult["latest_homicide_rate"].clip(lower=0.05))
+
+    fig, ax = plt.subplots(figsize=(13, 7))
+    sns.boxenplot(data=ult, y="region_es", x="log_tasa", order=orden, hue="es_latam",
+                  palette={"Latinoamérica y Caribe": NARANJA, "Otras regiones": GRIS}, ax=ax, legend=False)
+    sns.stripplot(data=ult, y="region_es", x="log_tasa", order=orden, color=TEXTO, size=3.5, alpha=0.6, ax=ax)
+    ax.axvline(np.log10(lim_global), color=TEXTO, ls="--", lw=1.4)
+    ax.text(np.log10(lim_global) + 0.03, 6.35, f"límite IQR global = {lim_global:.1f}", color=TEXTO, fontsize=10)
+    eje_log(ax.xaxis)
+    ax.set(title=f"El IQR global marca {len(atipicos_global)} países como atípicos; el {pct_latam:.0f}% son latinoamericanos",
+           xlabel="Homicidios por 100 mil hab. (último año disponible, escala log)", ylabel="")
+    guardar_y_mostrar(fig, "02_outliers_por_region")
+    return ult, por_region
+
+
 def correlacion_armas(paises):
     """Hallazgo 1: correlación entre armas y homicidios por arma, y entre violencia y % con arma."""
     titulo_seccion("6. HALLAZGO 1: LAS ARMAS NO PREDICEN LA VIOLENCIA, PERO LA VIOLENCIA USA ARMAS")
@@ -450,7 +487,70 @@ def europa_largo_plazo(europa):
         ylabel="Homicidios por 100 mil hab. (escala log)")
     ax.legend(title="")
     guardar_y_mostrar(fig, "10_europa_700_anios")
-    
+
+def descriptiva(s):
+    """Estadística descriptiva de una columna, con números de Python redondeados a 2 decimales."""
+    s = s.dropna()
+    return {"n": int(len(s)), "media": round(float(s.mean()), 2), "desviacion_estandar": round(float(s.std()), 2),
+            "minimo": round(float(s.min()), 2), "percentil_25": round(float(s.quantile(0.25)), 2),
+            "mediana": round(float(s.median()), 2), "percentil_75": round(float(s.quantile(0.75)), 2),
+            "maximo": round(float(s.max()), 2), "sesgo": round(float(s.skew()), 2)}
+
+
+def iqr(s):
+    """Límites IQR y cuántos valores quedan fuera."""
+    s = s.dropna()
+    a, b = s.quantile([0.25, 0.75])
+    r = b - a
+    n = int(((s < a - 1.5 * r) | (s > b + 1.5 * r)).sum())
+    return {"Q1": round(float(a), 2), "Q3": round(float(b), 2), "IQR": round(float(r), 2),
+            "limite_inferior": round(float(a - 1.5 * r), 2), "limite_superior": round(float(b + 1.5 * r), 2),
+            "n_outliers": n, "porcentaje": round(n / len(s) * 100, 2)}
+
+
+def interpretar(r):
+    """Fuerza y dirección de una correlación: débil < 0.3 ≤ moderada ≤ 0.7 < fuerte."""
+    fuerza = "débil" if abs(r) < 0.3 else ("moderada" if abs(r) <= 0.7 else "fuerte")
+    return f"{fuerza} {'positiva' if r >= 0 else 'negativa'}"
+
+
+def guardar_resultados(paises, panel, ult, por_region, h1, h1b, r_spearman, r_pearson, r_share,
+                       socio, comparacion, ipv):
+    """Junta las cifras clave en resultados/eda_estadisticas.json y comprueba que el JSON es válido."""
+    titulo_seccion("15. RESULTADOS EN JSON")
+    anual = panel.groupby("year").agg(tasa_mediana=("homicide_rate", "median"), paises=("homicide_rate", "count"))
+    anual = anual[anual["paises"] >= 100]
+    resultados = {
+        "proyecto": "Armas y homicidios en el mundo",
+        "n_paises": int(len(paises)),
+        "estadisticas_tasa_homicidio": descriptiva(paises["tasa_homicidio"]),
+        "estadisticas_armas_por_100": descriptiva(paises["firearms_per_100_people"]),
+        "outliers_iqr": {"tasa_homicidio_ultimo_anio": iqr(ult["latest_homicide_rate"]),
+                         "atipicos_si_se_calcula_por_region": int(por_region.sum())},
+        "correlaciones": {
+            "armas_vs_homicidio_por_arma": {"n": int(len(h1)), "spearman": round(float(r_spearman), 2),
+                                            "pearson": round(float(r_pearson), 2),
+                                            "interpretacion": interpretar(r_spearman)},
+            "tasa_homicidio_vs_pct_con_arma": {"n": int(len(h1b)), "spearman": round(float(r_share), 2),
+                                               "interpretacion": interpretar(r_share)},
+            "tasa_homicidio_vs_gini": {"n": int(len(socio)), "spearman": round(float(comparacion.loc[0, "Spearman"]), 2),
+                                       "pearson": round(float(comparacion.loc[0, "Pearson"]), 2),
+                                       "interpretacion": interpretar(comparacion.loc[0, "Spearman"])},
+        },
+        "violencia_de_pareja": {"observaciones": int(len(ipv)), "paises": int(ipv["iso3"].nunique()),
+                                "mediana_pct_mujeres": round(float(ipv["Mujeres"].median()), 2),
+                                "mediana_pct_hombres": round(float(ipv["Hombres"].median()), 2)},
+        "tendencia_temporal": {"mediana_tasa_por_anio": {str(k): round(float(v), 2)
+                                                         for k, v in anual["tasa_mediana"].items()},
+                               "nota": "Solo años con al menos 100 países con dato"},
+    }
+    ruta = RESULTADOS / "eda_estadisticas.json"
+    with open(ruta, "w", encoding="utf-8") as f:
+        json.dump(resultados, f, ensure_ascii=False, indent=2)
+    with open(ruta, encoding="utf-8") as f:   # se vuelve a leer para comprobar que es JSON válido
+        json.load(f)
+    print(f"Resultados guardados en resultados/{ruta.name}")
+
 def main():
     configurar_estilo()
     print("Armas y homicidios en el mundo")
@@ -459,6 +559,7 @@ def main():
     bitacora = revisar_calidad(armas, perfil, panel, europa)
     paises = construir_tabla_paises(perfil, panel, bitacora)
     estadistica_descriptiva(paises)
+    ult, por_region = atipicos_por_iqr(paises)
     h1, h1b, r_spearman, r_pearson, r_share = correlacion_armas(paises)
     armas_por_region(h1)
     socio, comparacion = desigualdad_pairplot(paises)
@@ -468,6 +569,8 @@ def main():
     volumen_contra_tasa(panel, paises)
     tendencias_latam(panel)
     europa_largo_plazo(europa)
+    guardar_resultados(paises, panel, ult, por_region, h1, h1b, r_spearman, r_pearson, r_share,
+                       socio, comparacion, ipv)
 
 
 if __name__ == "__main__":

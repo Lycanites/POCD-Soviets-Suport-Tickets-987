@@ -428,34 +428,29 @@ def tendencias_latam(panel):
     g.figure.suptitle("Ecuador se dispara y El Salvador se desploma; la mayor parte es violencia armada",
                       fontsize=16, fontweight="bold", x=0.02, ha="left", y=1.05)
     guardar_y_mostrar(g.figure, "09_tendencias_latam")
-
-def tendencias_latam(panel):
-    """Seis países latinoamericanos: tasa total y tasa con arma de fuego, 2000-2023."""
-    titulo_seccion("13. TENDENCIAS EN LATINOAMÉRICA")
-    sel = {"Ecuador": "Ecuador", "El Salvador": "El Salvador", "Honduras": "Honduras",
-        "Mexico": "México", "Colombia": "Colombia", "Brazil": "Brasil"}
-    tend = panel[panel["country"].isin(sel)].copy()
-    tend["país"] = tend["country"].map(sel)
-    tend = tend.melt(id_vars=["país", "year"], value_vars=["homicide_rate", "firearm_homicide_rate"],
-            var_name="medida", value_name="tasa").dropna()
-    tend["medida"] = tend["medida"].map({"homicide_rate": "Total", "firearm_homicide_rate": "Con arma de fuego"})
     
-    ecu = panel[panel["country"] == "Ecuador"].set_index("year")
-    slv = panel[panel["country"] == "El Salvador"].set_index("year")
-    print("Ecuador, tasa:", ecu.loc[[2016, 2023], "homicide_rate"].round(1).to_dict())
-    print("Ecuador, % con arma:", ecu.loc[[2016, 2022], "firearm_share_of_homicides_pct"].round(1).to_dict())
-    print("El Salvador, tasa:", slv.loc[[2015, 2022], "homicide_rate"].round(1).to_dict())
+def europa_largo_plazo(europa):
+    """Tasa de homicidio en cuatro países de Europa occidental, 1250-2023, en escala log."""
+    titulo_seccion("14. EUROPA EN 700 AÑOS")
+    eu = europa[europa["country"].isin(["Italy", "Netherlands", "Germany", "England and Wales"])].copy()
+    eu["país"] = eu["country"].map({"Italy": "Italia", "Netherlands": "Países Bajos", "Germany": "Alemania",
+                "England and Wales": "Inglaterra y Gales"})
+    it = europa[europa["country"] == "Italy"].set_index("year")["homicide_rate"]
+    print(f"Italia: {it.loc[1375]} hacia 1375 → {it.loc[2023]} en 2023 ({it.loc[1375] / it.loc[2023]:.0f} veces menos)")
     
-    g = sns.relplot(data=tend, x="year", y="tasa", hue="medida", col="país", col_wrap=3, kind="line", height=3.6,
-            aspect=1.4, palette={"Total": NARANJA, "Con arma de fuego": AZUL}, linewidth=2.4,
-            col_order=["Ecuador", "El Salvador", "Honduras", "México", "Colombia", "Brasil"])
-    g.set_titles("{col_name}")
-    g.set_axis_labels("Año", "Homicidios por 100 mil hab.")
-    sns.move_legend(g, "upper right", bbox_to_anchor=(0.98, 1.04), title="", ncol=2)
-    g.figure.suptitle("Ecuador se dispara y El Salvador se desploma; la mayor parte es violencia armada",
-            fontsize=16, fontweight="bold", x=0.02, ha="left", y=1.05)
-    guardar_y_mostrar(g.figure, "09_tendencias_latam")
-
+    fig, ax = plt.subplots(figsize=(14, 7))
+    sns.lineplot(data=eu, x="year", y="homicide_rate", hue="país", palette=[NARANJA, AZUL, AQUA, AMARILLO],
+            linewidth=2.2, ax=ax, hue_order=["Italia", "Países Bajos", "Alemania", "Inglaterra y Gales"])
+    ax.set_yscale("log")
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.axhspan(15, 30, color=NARANJA, alpha=0.12)
+    ax.text(1990, 21, "nivel actual de México,\nColombia y Brasil", color=NARANJA, ha="right", va="center", fontsize=10)
+    ax.set(title=f"Italia: de {it.loc[1375]} homicidios por 100 mil hacia 1375 a {it.loc[2023]} en 2023",
+        xlabel="Año (antes de 1950: promedios de periodos de –2550 años)",
+        ylabel="Homicidios por 100 mil hab. (escala log)")
+    ax.legend(title="")
+    guardar_y_mostrar(fig, "10_europa_700_anios")
+    
 def main():
     configurar_estilo()
     print("Armas y homicidios en el mundo")
@@ -472,7 +467,8 @@ def main():
     ipv = violencia_de_pareja(panel, tasas_sexo)
     volumen_contra_tasa(panel, paises)
     tendencias_latam(panel)
-    tendencias_latam(panel)
+    europa_largo_plazo(europa)
+
 
 if __name__ == "__main__":
     main()

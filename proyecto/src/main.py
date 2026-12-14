@@ -375,6 +375,32 @@ def violencia_de_pareja(panel, tasas_sexo):
     guardar_y_mostrar(fig, "07_hallazgo3_sexo_pareja")
     return ipv
 
+def volumen_contra_tasa(panel, paises):
+    """En 2019: los países con más homicidios contra los de tasa más alta."""
+    titulo_seccion("12. VOLUMEN CONTRA TASA (2019)")
+    a2019 = panel[panel["year"] == 2019].dropna(subset=["homicides", "homicide_rate"]).copy()
+    print("Más homicidios (volumen):")
+    print(a2019.nlargest(5, "homicides")[["country", "homicides", "homicide_rate"]].to_string(index=False))
+    print("\nTasa más alta:")
+    print(a2019.nlargest(5, "homicide_rate")[["country", "homicides", "homicide_rate"]].to_string(index=False))
+    
+    a2019["grupo"] = a2019["iso3"].map(paises.set_index("iso3")["grupo"])
+    fig, ax = plt.subplots(figsize=(13, 7))
+    sns.scatterplot(data=a2019, x="population", y="homicide_rate", size="homicides", sizes=(15, 900), hue="grupo",
+            palette=PALETA_GRUPOS, alpha=0.8, edgecolor=FONDO, ax=ax)
+    ax.set(xscale="log", yscale="log",
+        title="2019: India tiene muchos homicidios por su tamaño; Jamaica, la tasa más alta",
+        xlabel="Población (escala log)", ylabel="Homicidios por 100 mil hab. (escala log)")
+    nombres = {"Brazil": "Brasil", "Mexico": "México", "United States": "EE. UU.", "South Africa": "Sudáfrica"}
+    for pais, dx, dy in [("India", -10, -40), ("Jamaica", -80, 2), ("Brazil", 40, -30), ("Nigeria", 45, 10),
+            ("Mexico", -30, 38), ("South Africa", -95, 22), ("United States", 25, -18)]:
+        f = a2019[a2019["country"] == pais].iloc[0]
+        ax.annotate(nombres.get(pais, pais), (f["population"], f["homicide_rate"]), xytext=(dx, dy),
+            textcoords="offset points", color=TEXTO, fontsize=11,
+            arrowprops={"arrowstyle": "-", "color": TEXTO2, "lw": 0.8})
+    h, l = ax.get_legend_handles_labels()
+    ax.legend(h[1:4], l[1:4], title="", loc="lower left")
+    guardar_y_mostrar(fig, "08_volumen_vs_tasa")
 
 def main():
     configurar_estilo()
@@ -390,6 +416,7 @@ def main():
     mapa_calor_correlaciones(paises)
     tasas_sexo = brecha_por_sexo(panel)
     ipv = violencia_de_pareja(panel, tasas_sexo)
+    volumen_contra_tasa(panel, paises)
 
 if __name__ == "__main__":
     main()

@@ -550,6 +550,18 @@ def guardar_resultados(paises, panel, ult, por_region, h1, h1b, r_spearman, r_pe
     with open(ruta, encoding="utf-8") as f:   # se vuelve a leer para comprobar que es JSON válido
         json.load(f)
     print(f"Resultados guardados en resultados/{ruta.name}")
+def imprimir_conclusiones():
+    """Conclusión, recomendaciones y limitaciones del proyecto."""
+    titulo_seccion("16. CONCLUSIONES Y RECOMENDACIONES")
+    print("""Conclusión: lo que separa a los países no es cuántas armas tienen sus habitantes, sino la región y la desigualdad. Donde hay mucha violencia, las armas son el medio, y la violencia contra las mujeres tiene otro origen: la pareja.
+    
+Recomendaciones:
+    
+    1. Medir mejor el medio de los homicidios: falta la tasa con arma en dos de cada tres filas país-año.
+    2. Registrar por separado la violencia de pareja: solo 81 países tienen el dato.
+    3. Comparar a cada país con su región, no con la media mundial (7.6), que no describe a ningún país típico.
+    
+Limitaciones: las armas son una sola foto de 2017; las relaciones son entre países y no prueban causas; antes de 1950, los datos de Europa son promedios de periodos de 25 a 50 años.""")
 
 def main():
     configurar_estilo()
@@ -571,6 +583,8 @@ def main():
     europa_largo_plazo(europa)
     guardar_resultados(paises, panel, ult, por_region, h1, h1b, r_spearman, r_pearson, r_share,
                        socio, comparacion, ipv)
+    imprimir_conclusiones()
+    print(f"\nListo. Figuras en: {FIGURAS}")
 
 
 if __name__ == "__main__":

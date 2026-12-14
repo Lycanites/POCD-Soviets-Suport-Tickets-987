@@ -429,6 +429,32 @@ def tendencias_latam(panel):
                       fontsize=16, fontweight="bold", x=0.02, ha="left", y=1.05)
     guardar_y_mostrar(g.figure, "09_tendencias_latam")
 
+def tendencias_latam(panel):
+    """Seis países latinoamericanos: tasa total y tasa con arma de fuego, 2000-2023."""
+    titulo_seccion("13. TENDENCIAS EN LATINOAMÉRICA")
+    sel = {"Ecuador": "Ecuador", "El Salvador": "El Salvador", "Honduras": "Honduras",
+        "Mexico": "México", "Colombia": "Colombia", "Brazil": "Brasil"}
+    tend = panel[panel["country"].isin(sel)].copy()
+    tend["país"] = tend["country"].map(sel)
+    tend = tend.melt(id_vars=["país", "year"], value_vars=["homicide_rate", "firearm_homicide_rate"],
+            var_name="medida", value_name="tasa").dropna()
+    tend["medida"] = tend["medida"].map({"homicide_rate": "Total", "firearm_homicide_rate": "Con arma de fuego"})
+    
+    ecu = panel[panel["country"] == "Ecuador"].set_index("year")
+    slv = panel[panel["country"] == "El Salvador"].set_index("year")
+    print("Ecuador, tasa:", ecu.loc[[2016, 2023], "homicide_rate"].round(1).to_dict())
+    print("Ecuador, % con arma:", ecu.loc[[2016, 2022], "firearm_share_of_homicides_pct"].round(1).to_dict())
+    print("El Salvador, tasa:", slv.loc[[2015, 2022], "homicide_rate"].round(1).to_dict())
+    
+    g = sns.relplot(data=tend, x="year", y="tasa", hue="medida", col="país", col_wrap=3, kind="line", height=3.6,
+            aspect=1.4, palette={"Total": NARANJA, "Con arma de fuego": AZUL}, linewidth=2.4,
+            col_order=["Ecuador", "El Salvador", "Honduras", "México", "Colombia", "Brasil"])
+    g.set_titles("{col_name}")
+    g.set_axis_labels("Año", "Homicidios por 100 mil hab.")
+    sns.move_legend(g, "upper right", bbox_to_anchor=(0.98, 1.04), title="", ncol=2)
+    g.figure.suptitle("Ecuador se dispara y El Salvador se desploma; la mayor parte es violencia armada",
+            fontsize=16, fontweight="bold", x=0.02, ha="left", y=1.05)
+    guardar_y_mostrar(g.figure, "09_tendencias_latam")
 
 def main():
     configurar_estilo()
@@ -445,6 +471,7 @@ def main():
     tasas_sexo = brecha_por_sexo(panel)
     ipv = violencia_de_pareja(panel, tasas_sexo)
     volumen_contra_tasa(panel, paises)
+    tendencias_latam(panel)
     tendencias_latam(panel)
 
 if __name__ == "__main__":

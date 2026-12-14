@@ -303,23 +303,34 @@ def mapa_calor_correlaciones(paises):
     """Mapa de calor (clustermap) con la correlación de Spearman entre 8 indicadores."""
     titulo_seccion("9. MAPA DE CALOR DE CORRELACIONES")
     indicadores = paises.rename(columns={
-        "tasa_homicidio": "Tasa de homicidio", "tasa_arma": "Homicidio por arma", "pct_con_arma": "% con arma",
-        "firearms_per_100_people": "Armas por 100 hab.", "gini": "Desigualdad (Gini)", "pib_pc": "PIB per cápita",
-        "desempleo": "Desempleo", "urbana_pct": "Población urbana"})[
-        ["Tasa de homicidio", "Homicidio por arma", "% con arma", "Armas por 100 hab.", "Desigualdad (Gini)",
-         "PIB per cápita", "Desempleo", "Población urbana"]]
+    "tasa_homicidio": "Tasa de homicidio", "tasa_arma": "Homicidio por arma", "pct_con_arma": "% con arma",
+    "firearms_per_100_people": "Armas por 100 hab.", "gini": "Desigualdad (Gini)", "pib_pc": "PIB per cápita",
+    "desempleo": "Desempleo", "urbana_pct": "Población urbana"})[
+    ["Tasa de homicidio", "Homicidio por arma", "% con arma", "Armas por 100 hab.", "Desigualdad (Gini)",
+    "PIB per cápita", "Desempleo", "Población urbana"]]
     corr = indicadores.corr("spearman")
     print("Correlaciones de Spearman con la tasa de homicidio:")
     print(corr["Tasa de homicidio"].drop("Tasa de homicidio").round(2).sort_values(ascending=False).to_string())
-
     cmap = sns.diverging_palette(250, 22, s=85, l=55, center="dark", as_cmap=True)
     g = sns.clustermap(corr, cmap=cmap, vmin=-1, vmax=1, annot=True, fmt=".2f", figsize=(11, 10),
-                       linewidths=1.5, linecolor=FONDO, annot_kws={"size": 10}, cbar_pos=(0.02, 0.8, 0.03, 0.15),
-                       dendrogram_ratio=0.12)
+    linewidths=1.5, linecolor=FONDO, annot_kws={"size": 10}, cbar_pos=(0.02, 0.8, 0.03, 0.15),
+    dendrogram_ratio=0.12)
     g.figure.suptitle("Mapa de calor de correlaciones (Spearman)", fontsize=16, fontweight="bold", y=1.02)
     g.ax_heatmap.set(xlabel="", ylabel="")
     guardar_y_mostrar(g.figure, "06_clustermap_correlaciones")
 
+def brecha_por_sexo(panel):
+    """Mediana de la tasa de víctimas de hombres y de mujeres por región (2013-2022)."""
+    titulo_seccion("10. HALLAZGO 3: BRECHA POR SEXO")
+    sexo = panel[(panel["year"] >= 2013) & (panel["year"] <= 2022)].dropna(
+    subset=["female_homicide_rate", "male_homicide_rate"])
+    tasas_sexo = sexo.groupby("region")[["male_homicide_rate", "female_homicide_rate"]].median()
+    tasas_sexo["hombres por cada mujer"] = tasas_sexo["male_homicide_rate"] / tasas_sexo["female_homicide_rate"]
+    tasas_sexo.index = tasas_sexo.index.map(REGION_ES)
+    razon_global = (sexo["male_homicide_rate"] / sexo["female_homicide_rate"].replace(0, np.nan)).median()
+    print(f"Global: la tasa masculina es {razon_global:.1f} veces la femenina (mediana país-año)")
+    print(tasas_sexo.round(2).sort_values("hombres por cada mujer", ascending=False).to_string())
+    return tasas_sexo
 
 def main():
     configurar_estilo()
@@ -333,6 +344,7 @@ def main():
     armas_por_region(h1)
     socio, comparacion = desigualdad_pairplot(paises)
     mapa_calor_correlaciones(paises)
+    tasas_sexo = brecha_por_sexo(panel)
 
 if __name__ == "__main__":
     main()

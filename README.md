@@ -137,6 +137,33 @@ Se realizaron las siguientes correcciones:
 
 ## Observaciones del profesor
 
+### Práctica 4 — evaluación (9-dic-2026)
+
+**Calificación: 100 / 100**
+
+Entregada el **8-dic-2026 a las 22:13**, dentro del plazo (la entrega cerraba el mar 8-dic), así que no lleva penalización por retraso.
+
+**Práctica correcta.** Los 11 criterios salieron completos: el resultado coincide campo por campo con la solución de referencia de su tema y su semilla —conteos exactos y valores numéricos dentro de tolerancia— y el código cumple todos los requisitos. Nada que corregir.
+
+**Lo que destaca:** Práctica correcta en los once bloques, con 8 funciones y el script más detallado del grupo (276 líneas). También reescribieron buena parte del README en esta entrega.
+
+**Desglose:**
+
+| Criterio | Obtenido | Máximo |
+|---|:---:|:---:|
+| Nombres exactos de los entregables | 8 | 8 |
+| Requisitos de Git (3+ commits, rama integrada) | 8 | 8 |
+| Requisitos de código (3 funciones, pandas) | 12 | 12 |
+| Encabezado del JSON: archivo, pareja, seed | 6 | 6 |
+| `dimensiones` (separador `|` correcto) | 6 | 6 |
+| `valores_faltantes` (total y por columna) | 10 | 10 |
+| `duplicados` | 6 | 6 |
+| `agrupacion_por_categoria` (`groupby`) | 12 | 12 |
+| `validacion_email` (regex con `.str`) | 14 | 14 |
+| `validacion_telefono` (regex con `.str`) | 12 | 12 |
+| `comparacion_con_p2` | 6 | 6 |
+| **Total** | **100** | **100** |
+
 ### Práctica 3 — evaluación (16-nov-2026)
 
 > [!TIP]

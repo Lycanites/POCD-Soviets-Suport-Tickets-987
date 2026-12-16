@@ -1,0 +1,116 @@
+{
+  "archivo": "tickets_soporte-limpio.csv",
+  "pareja": "Rivera Vallejo Axel y Hernandez Castañeda Andre Alain",
+  "seed": 987,
+  "n_filas": 92928,
+  "estadisticas_numerica_1": {
+    "columna": "tiempo_resolucion_hrs",
+    "media": 12.08,
+    "desviacion_estandar": 14.01,
+    "minimo": -84.0,
+    "percentil_25": 2.8,
+    "mediana": 9.4,
+    "percentil_75": 17.3,
+    "maximo": 118.4,
+    "sesgo": 3.06
+  },
+  "estadisticas_numerica_2": {
+    "columna": "nivel_prioridad",
+    "media": 3.37,
+    "desviacion_estandar": 2.96,
+    "minimo": -10.0,
+    "percentil_25": 2.0,
+    "mediana": 3.0,
+    "percentil_75": 4.0,
+    "maximo": 24.0,
+    "sesgo": 4.48
+  },
+  "outliers_iqr": {
+    "numerica_1": {
+      "Q1": 2.8,
+      "Q3": 17.3,
+      "IQR": 14.5,
+      "limite_inferior": -18.95,
+      "limite_superior": 39.05,
+      "n_outliers": 2549,
+      "porcentaje": 2.74
+    },
+    "numerica_2": {
+      "Q1": 2.0,
+      "Q3": 4.0,
+      "IQR": 2.0,
+      "limite_inferior": -1.0,
+      "limite_superior": 7.0,
+      "n_outliers": 3776,
+      "porcentaje": 4.06
+    }
+  },
+  "correlacion": {
+    "columnas": [
+      "tiempo_resolucion_hrs",
+      "nivel_prioridad"
+    ],
+    "coeficiente_pearson": -0.07,
+    "interpretacion": "debil negativa"
+  },
+  "tendencia_temporal": {
+    "promedio_por_mes": {
+      "1": 14.46,
+      "2": 14.07,
+      "3": 13.57,
+      "4": 13.39,
+      "5": 12.81,
+      "6": 12.46,
+      "7": 11.8,
+      "8": 11.36,
+      "9": 10.94,
+      "10": 10.55,
+      "11": 10.22,
+      "12": 9.82
+    },
+    "mes_pico": 1,
+    "promedio_por_dia_semana": {
+      "lunes": 8.94,
+      "martes": 8.86,
+      "miercoles": 8.68,
+      "jueves": 8.66,
+      "viernes": 8.82,
+      "sabado": 20.44,
+      "domingo": 20.52
+    },
+    "dia_pico": "domingo",
+    "promedio_por_hora": {
+      "0": 13.53,
+      "1": 15.66,
+      "2": 15.45,
+      "3": 14.6,
+      "4": 14.55,
+      "5": 14.07,
+      "6": 12.99,
+      "7": 12.48,
+      "8": 11.42,
+      "9": 9.9,
+      "10": 9.23,
+      "11": 9.42,
+      "12": 8.45,
+      "13": 8.88,
+      "14": 8.57,
+      "15": 8.9,
+      "16": 9.66,
+      "17": 10.9,
+      "18": 11.5,
+      "19": 11.94,
+      "20": 13.12,
+      "21": 14.21,
+      "22": 14.25,
+      "23": 14.84
+    },
+    "hora_pico": 1
+  },
+  "variables_derivadas": {
+    "hora_extraida_de": "timestamp",
+    "dia_semana_extraido_de": "timestamp",
+    "mes_extraido_de": "timestamp",
+    "longitud_texto_de": "descripcion_ticket"
+  }
+}

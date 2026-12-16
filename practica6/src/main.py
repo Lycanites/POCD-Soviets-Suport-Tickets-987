@@ -119,6 +119,85 @@ def tendencia_temporal(df):
     return info, conteos
 
 
+def guardar(fig, nombre):
+    fig.savefig(DIR_RESULTADOS / nombre, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig_histograma(df):
+    col = df[COL_NUM_1]
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.hist(col, bins=60, color="#4C72B0", edgecolor="white")
+    ax.axvline(col.mean(), color="#C44E52", linewidth=2,
+               label=f"media = {col.mean():.2f} h")
+    ax.axvline(col.median(), color="#55A868", linewidth=2, linestyle="--",
+               label=f"mediana = {col.median():.2f} h")
+    ax.set_title(f"Distribución del tiempo de resolución de tickets (n = {len(col):,})")
+    ax.set_xlabel(ETIQUETAS[COL_NUM_1])
+    ax.set_ylabel("Número de tickets")
+    ax.legend()
+    ax.grid(axis="y", alpha=0.3)
+    guardar(fig, "fig1_histograma.png")
+
+
+def fig_boxplot(df):
+    orden = (df.groupby(COL_CATEGORICA)[COL_NUM_1].median()
+             .sort_values().index.tolist())
+    datos = [df.loc[df[COL_CATEGORICA] == c, COL_NUM_1] for c in orden]
+    fig, ax = plt.subplots(figsize=(11, 6))
+    ax.boxplot(datos, tick_labels=orden, flierprops={"markersize": 2, "alpha": 0.3})
+    ax.set_title("Tiempo de resolución por categoría del problema (ordenadas por mediana)")
+    ax.set_xlabel(ETIQUETAS[COL_CATEGORICA])
+    ax.set_ylabel(ETIQUETAS[COL_NUM_1])
+    ax.grid(axis="y", alpha=0.3)
+    guardar(fig, "fig2_boxplot.png")
+
+
+def fig_tendencia(conteos):
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
+    mes = conteos["mes"]["mean"]
+    ax1.plot(mes.index, mes.values, marker="o", color="#4C72B0")
+    ax1.set_title("Promedio por mes")
+    ax1.set_xlabel("Mes (1 = enero, 12 = diciembre)")
+    ax1.set_ylabel(ETIQUETA_PROMEDIO)
+    ax1.set_xticks(range(1, 13))
+    ax1.grid(alpha=0.3)
+
+    hora = conteos["hora"]["mean"]
+    ax2.plot(hora.index, hora.values, marker="o", color="#DD8452")
+    ax2.set_title("Promedio por hora del día")
+    ax2.set_xlabel("Hora del día (0-23 h)")
+    ax2.set_ylabel(ETIQUETA_PROMEDIO)
+    ax2.set_xticks(range(0, 24, 2))
+    ax2.grid(alpha=0.3)
+    fig.suptitle("Tendencia temporal del tiempo de resolución de tickets")
+    guardar(fig, "fig3_tendencia.png")
+
+
+def fig_correlacion(df, r):
+    """Scatter coloreado por categoria. Los puntos se dibujan en orden aleatorio
+    (para que ninguna categoria tape a las demas) y con un jitter horizontal de
+    +-0.15, porque la prioridad es discreta y sin el se apilan en columnas."""
+    categorias = sorted(df[COL_CATEGORICA].unique())
+    cmap = plt.get_cmap("tab10")
+    color_de = {c: cmap(i) for i, c in enumerate(categorias)}
+    mezcla = df.sample(frac=1, random_state=0)
+    rng = np.random.default_rng(0)
+    x = mezcla[COL_NUM_2] + rng.uniform(-0.15, 0.15, len(mezcla))
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.scatter(x, mezcla[COL_NUM_1], s=3, alpha=0.15,
+               c=[color_de[c] for c in mezcla[COL_CATEGORICA]])
+    for c in categorias:  # leyenda con marcadores opacos
+        ax.scatter([], [], s=25, color=color_de[c], label=c)
+    ax.set_title(f"Prioridad vs. tiempo de resolución (Pearson r = {r:.2f})")
+    ax.set_xlabel(ETIQUETAS[COL_NUM_2] + " (con jitter de ±0.15)")
+    ax.set_ylabel(ETIQUETAS[COL_NUM_1])
+    ax.legend(title=ETIQUETAS[COL_CATEGORICA], fontsize=8)
+    ax.grid(alpha=0.3)
+    guardar(fig, "fig4_correlacion.png")
+
+
 def redondear(obj):
     if isinstance(obj, dict):
         return {k: redondear(v) for k, v in obj.items()}
@@ -160,6 +239,11 @@ def main():
     }
     with open(DIR_RESULTADOS / "eda_estadisticas.json", "w", encoding="utf-8") as f:
         json.dump(redondear(resultado), f, indent=2, ensure_ascii=False)
+
+    fig_histograma(df)
+    fig_boxplot(df)
+    fig_tendencia(conteos)
+    fig_correlacion(df, info_corr["coeficiente_pearson"])
 
     # Informacion de apoyo para el README (no va en el JSON)
     print("Correlacion dentro de cada categoria:")

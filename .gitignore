@@ -1,5 +1,5 @@
 # Byte-compiled / optimized / DLL files
-_pycache_/
+__pycache__/
 *.py[codz]
 *$py.class
 
@@ -125,7 +125,7 @@ ipython_config.py
 .pixi
 
 # PEP 582; used by e.g. github.com/David-OConnor/pyflow and github.com/pdm-project/pdm
-_pypackages_/
+__pypackages__/
 
 # Celery stuff
 celerybeat-schedule
@@ -212,7 +212,7 @@ tempCodeRunnerFile.py
 # Marimo
 marimo/_static/
 marimo/_lsp/
-_marimo_/
+__marimo__/
 
 # Streamlit
 .streamlit/secrets.toml

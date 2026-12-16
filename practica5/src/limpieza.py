@@ -1,25 +1,9 @@
-"""
-Practica 5 - Limpieza integral del dataset tickets_soporte.
-
-Lee  datos/tickets_soporte-ruido_100000.csv  (separado por '|', nunca se modifica)
-y escribe en practica5/resultados/:
-    - tickets_soporte-limpio.csv   (separado por coma, sin indice)
-    - log_limpieza.json            (bitacora de cada paso)
-
-El orden de los pasos es el del enunciado y NO es intercambiable:
-    1 duplicados -> 2 categorica -> 3 fechas -> 4 telefonos -> 5 emails
-    -> 6 punto decimal -> 7 outliers -> 8 faltantes -> 9 agrupacion
-"""
-
 import json
 import re
 from pathlib import Path
 
 import pandas as pd
 
-# ---------------------------------------------------------------------------
-# Configuracion del equipo
-# ---------------------------------------------------------------------------
 TEMA = "tickets_soporte"
 PAREJA = "Rivera Vallejo Axel y Hernandez Castañeda Andre Alain"
 SEED = 987
@@ -66,9 +50,6 @@ FORMATOS_TELEFONO = [
 ]
 
 
-# ---------------------------------------------------------------------------
-# Paso 0: lectura
-# ---------------------------------------------------------------------------
 def leer_dataset(ruta):
     """Lee el CSV de ruido. Todo como texto salvo las dos numericas."""
     df = pd.read_csv(ruta, sep="|", dtype=str, keep_default_na=True)
@@ -77,9 +58,6 @@ def leer_dataset(ruta):
     return df
 
 
-# ---------------------------------------------------------------------------
-# Paso 1: duplicados
-# ---------------------------------------------------------------------------
 def eliminar_duplicados(df):
     """Quita las filas identicas en todas las columnas."""
     n_antes = len(df)
@@ -87,9 +65,6 @@ def eliminar_duplicados(df):
     return limpio, {"n_eliminados": n_antes - len(limpio)}
 
 
-# ---------------------------------------------------------------------------
-# Paso 2: categorica
-# ---------------------------------------------------------------------------
 def estandarizar_categorica(df, col):
     """strip + Title: 'CUENTA', '  Cuenta' y 'cuenta' quedan como 'Cuenta'."""
     antes = df[col].copy()
@@ -115,9 +90,6 @@ def estandarizar_categorica(df, col):
     return df, info
 
 
-# ---------------------------------------------------------------------------
-# Paso 3: fechas
-# ---------------------------------------------------------------------------
 def traducir_fecha_espanol(valor):
     """'15 de septiembre de 2023' -> '2023-09-15 00:00:00'. Lo demas, igual."""
     if not isinstance(valor, str):
@@ -242,9 +214,63 @@ def eliminar_outliers(df, col):
 
 
 # ---------------------------------------------------------------------------
+# Paso 8: faltantes
+# ---------------------------------------------------------------------------
+def tratar_faltantes(df, columnas_originales):
+    """>3 columnas vacias: se elimina la fila. Mediana en numericas, moda en categorica."""
+    vacios_por_fila = df[columnas_originales].isna().sum(axis=1)
+    eliminar = vacios_por_fila > 3
+    df = df.loc[~eliminar].reset_index(drop=True)
+
+    info = {
+        "estrategia": ("eliminar filas con mas de 3 columnas vacias; imputar la mediana "
+                       "en las dos numericas y la moda en la categorica"),
+        "filas_eliminadas_por_nulos": int(eliminar.sum()),
+    }
+    for col, clave in ((COL_NUM_1, "valores_imputados_numerica_1"),
+                       (COL_NUM_2, "valores_imputados_numerica_2")):
+        n = int(df[col].isna().sum())
+        df[col] = df[col].fillna(df[col].median())
+        info[clave] = n
+
+    n = int(df[COL_CATEGORICA].isna().sum())
+    moda = df[COL_CATEGORICA].mode()
+    if not moda.empty:
+        df[COL_CATEGORICA] = df[COL_CATEGORICA].fillna(moda.iloc[0])
+    info["valores_imputados_categorica"] = n
+    return df, info
+
+
+# ---------------------------------------------------------------------------
+# Paso 9: agrupacion
+# ---------------------------------------------------------------------------
+def agrupar_limpios(df):
+    prom = df.groupby(COL_CATEGORICA)[COL_NUM_1].mean().round(2).sort_values()
+    return {
+        "promedio_numerica_1_por_categoria": {k: float(v) for k, v in prom.items()},
+        "categoria_promedio_mas_alto": {"valor": prom.index[-1], "promedio": float(prom.iloc[-1])},
+        "categoria_promedio_mas_bajo": {"valor": prom.index[0], "promedio": float(prom.iloc[0])},
+    }
+
+
+# ---------------------------------------------------------------------------
+def redondear(obj):
+    """Redondea a 2 decimales todo float del diccionario (y convierte tipos numpy)."""
+    if isinstance(obj, dict):
+        return {k: redondear(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [redondear(v) for v in obj]
+    if hasattr(obj, "item"):
+        obj = obj.item()
+    if isinstance(obj, float):
+        return round(obj, 2)
+    return obj
+
+
 def main():
     df = leer_dataset(ARCHIVO_ENTRADA)
-    print("Filas de entrada:", len(df))
+    columnas_originales = list(df.columns)
+    filas_entrada = len(df)
 
     df, info_dup = eliminar_duplicados(df)
     df, info_cat = estandarizar_categorica(df, COL_CATEGORICA)
@@ -257,9 +283,45 @@ def main():
     df, out_1 = eliminar_outliers(df, COL_NUM_1)
     df, out_2 = eliminar_outliers(df, COL_NUM_2)
 
-    print("Puntos decimales corregidos:", dec_1, dec_2)
-    print("Outliers eliminados:", out_1, out_2)
-    print("Filas restantes:", len(df))
+    df, info_nulos = tratar_faltantes(df, columnas_originales)
+    agrupacion = agrupar_limpios(df)
+
+    DIR_RESULTADOS.mkdir(parents=True, exist_ok=True)
+    df.to_csv(ARCHIVO_SALIDA, index=False)
+
+    log = {
+        "archivo_entrada": ARCHIVO_ENTRADA.name,
+        "archivo_salida": ARCHIVO_SALIDA.name,
+        "pareja": PAREJA,
+        "seed": SEED,
+        "filas_entrada": filas_entrada,
+        "filas_salida": len(df),
+        "duplicados": info_dup,
+        "valores_faltantes": info_nulos,
+        "formatos_fecha": info_fecha,
+        "formatos_telefono": info_tel,
+        "emails": info_email,
+        "categorica": info_cat,
+        "outliers": {
+            "estrategia": ("eliminar valores fuera de +-3 desviaciones estandar despues "
+                           "de corregir puntos decimales"),
+            "numerica_1": {"n_puntos_decimales_corregidos": dec_1,
+                           "n_outliers_eliminados": out_1},
+            "numerica_2": {"n_puntos_decimales_corregidos": dec_2,
+                           "n_outliers_eliminados": out_2},
+        },
+        "agrupacion_datos_limpios": agrupacion,
+    }
+    with open(ARCHIVO_LOG, "w", encoding="utf-8") as f:
+        json.dump(redondear(log), f, indent=2, ensure_ascii=False)
+
+    # Verificacion 1: las cuentas cuadran
+    eliminadas = (info_dup["n_eliminados"] + out_1 + out_2
+                  + info_nulos["filas_eliminadas_por_nulos"])
+    assert filas_entrada - eliminadas == len(df), "Se perdieron filas sin registrar"
+    print(f"Listo: {filas_entrada} -> {len(df)} filas")
+    print(f"  {ARCHIVO_SALIDA}")
+    print(f"  {ARCHIVO_LOG}")
 
 
 if __name__ == "__main__":

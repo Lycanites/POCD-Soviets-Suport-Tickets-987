@@ -1,0 +1,83 @@
+{
+  "archivo_entrada": "tickets_soporte-ruido_100000.csv",
+  "archivo_salida": "tickets_soporte-limpio.csv",
+  "pareja": "Rivera Vallejo Axel y Hernandez Castañeda Andre Alain",
+  "seed": 987,
+  "filas_entrada": 103000,
+  "filas_salida": 92928,
+  "duplicados": {
+    "n_eliminados": 3000
+  },
+  "valores_faltantes": {
+    "estrategia": "eliminar filas con mas de 3 columnas vacias; imputar la mediana en las dos numericas y la moda en la categorica",
+    "filas_eliminadas_por_nulos": 16,
+    "valores_imputados_numerica_1": 3791,
+    "valores_imputados_numerica_2": 3867,
+    "valores_imputados_categorica": 3709
+  },
+  "formatos_fecha": {
+    "n_fechas_corregidas": 9606,
+    "formato_destino": "YYYY-MM-DD HH:MM:SS",
+    "formatos_encontrados": [
+      "DD de mes de YYYY",
+      "DD/MM/YYYY HH:MM",
+      "MM-DD-YYYY",
+      "YYYYMMDD",
+      "DD-MM-YY HH:MM:SS"
+    ]
+  },
+  "formatos_telefono": {
+    "n_telefonos_corregidos": 9609,
+    "formato_destino": "XX-XXXX-XXXX",
+    "formatos_encontrados": [
+      "solo digitos",
+      "con espacios",
+      "+52 prefijo",
+      "(XX) XXXX-XXXX",
+      "truncado"
+    ]
+  },
+  "emails": {
+    "n_emails_invalidos_marcados": 7682,
+    "columna_agregada": "email_valido"
+  },
+  "categorica": {
+    "columna": "categoria_problema",
+    "n_valores_estandarizados": 5742,
+    "problemas_corregidos": [
+      "MAYUSCULAS",
+      "minusculas",
+      "espacios extra"
+    ]
+  },
+  "outliers": {
+    "estrategia": "eliminar valores fuera de +-3 desviaciones estandar despues de corregir puntos decimales",
+    "numerica_1": {
+      "n_puntos_decimales_corregidos": 262,
+      "n_outliers_eliminados": 2691
+    },
+    "numerica_2": {
+      "n_puntos_decimales_corregidos": 109,
+      "n_outliers_eliminados": 4365
+    }
+  },
+  "agrupacion_datos_limpios": {
+    "promedio_numerica_1_por_categoria": {
+      "Conexion": 11.97,
+      "Facturacion": 11.98,
+      "Hardware": 11.99,
+      "Seguridad": 12.01,
+      "Software": 12.14,
+      "Cuenta": 12.25,
+      "Otro": 12.27
+    },
+    "categoria_promedio_mas_alto": {
+      "valor": "Otro",
+      "promedio": 12.27
+    },
+    "categoria_promedio_mas_bajo": {
+      "valor": "Conexion",
+      "promedio": 11.97
+    }
+  }
+}

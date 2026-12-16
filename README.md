@@ -149,20 +149,20 @@ Entregada el **8-dic-2026 a las 22:13**, dentro del plazo (la entrega cerraba el
 
 **Desglose:**
 
-| Criterio | Obtenido | Máximo |
-|---|:---:|:---:|
-| Nombres exactos de los entregables | 8 | 8 |
-| Requisitos de Git (3+ commits, rama integrada) | 8 | 8 |
-| Requisitos de código (3 funciones, pandas) | 12 | 12 |
-| Encabezado del JSON: archivo, pareja, seed | 6 | 6 |
-| `dimensiones` (separador `|` correcto) | 6 | 6 |
-| `valores_faltantes` (total y por columna) | 10 | 10 |
-| `duplicados` | 6 | 6 |
-| `agrupacion_por_categoria` (`groupby`) | 12 | 12 |
-| `validacion_email` (regex con `.str`) | 14 | 14 |
-| `validacion_telefono` (regex con `.str`) | 12 | 12 |
-| `comparacion_con_p2` | 6 | 6 |
-| **Total** | **100** | **100** |
+| Criterio                                       |  Obtenido   | Máximo  |
+| ---------------------------------------------- | :---------: | :-----: | --- |
+| Nombres exactos de los entregables             |      8      |    8    |
+| Requisitos de Git (3+ commits, rama integrada) |      8      |    8    |
+| Requisitos de código (3 funciones, pandas)     |     12      |   12    |
+| Encabezado del JSON: archivo, pareja, seed     |      6      |    6    |
+| `dimensiones` (separador `                     | ` correcto) |    6    | 6   |
+| `valores_faltantes` (total y por columna)      |     10      |   10    |
+| `duplicados`                                   |      6      |    6    |
+| `agrupacion_por_categoria` (`groupby`)         |     12      |   12    |
+| `validacion_email` (regex con `.str`)          |     14      |   14    |
+| `validacion_telefono` (regex con `.str`)       |     12      |   12    |
+| `comparacion_con_p2`                           |      6      |    6    |
+| **Total**                                      |   **100**   | **100** |
 
 ### Práctica 3 — evaluación (16-nov-2026)
 
@@ -364,6 +364,7 @@ El script `practica5/src/limpieza.py` (una función por paso) genera en `practic
   - `DD de mes de YYYY` → el mes se traduce del español con un diccionario antes de convertir.
 
   Se corrigieron `9606` fechas y la conversión creó **`0` NaT**. Las fechas que venían sin hora quedan a las `00:00:00`.
+
 - **Teléfonos:** se extraen los dígitos. Con más de 10 se toman los últimos 10 (prefijo `+52`); con menos de 10 se dejan vacíos porque están truncados. Se corrigieron `9609`, de los cuales `1912` truncados quedaron vacíos.
 - **Correos:** no se corrigen, solo se marcan en `email_valido`. Hay `7682` inválidos, contra `7891` de la P4 sobre las 103,000 filas: un 2.6 % menos, en línea con el 2.91 % de duplicados que ya se quitaron.
 - **Punto decimal recorrido:** los valores mayores que media + 5σ (σ muestral) se dividen entre 10 y se redondean a 2 decimales: `262` en `tiempo_resolucion_hrs` y `109` en `nivel_prioridad`.
@@ -372,10 +373,10 @@ El script `practica5/src/limpieza.py` (una función por paso) genera en `practic
 
 #### Comparación con la agrupación de la P4
 
-| | Categoría con promedio más alto | Categoría con promedio más bajo | Categorías |
-|---|---|---|:---:|
-| P4 (sin limpiar) | `"  Conexion  "` — `25.44` h (n = 253) | `"FACTURACION"` — `14.93` h (n = 265) | 28 |
-| P5 (limpio) | `Otro` — `12.27` h | `Conexion` — `11.97` h | 7 |
+|                  | Categoría con promedio más alto        | Categoría con promedio más bajo       | Categorías |
+| ---------------- | -------------------------------------- | ------------------------------------- | :--------: |
+| P4 (sin limpiar) | `"  Conexion  "` — `25.44` h (n = 253) | `"FACTURACION"` — `14.93` h (n = 265) |     28     |
+| P5 (limpio)      | `Otro` — `12.27` h                     | `Conexion` — `11.97` h                |     7      |
 
 En la P4, los dos extremos salían de variantes mal capturadas con unos 250 registros, y entre el más alto y el más bajo había 10.51 h de diferencia. Con los datos limpios, las 7 categorías quedan entre `11.97` y `12.27` h: una diferencia de `0.30` h. `Conexion` pasa de tener el promedio más alto (en su variante con espacios) a tener el más bajo. El ranking cambió por completo y lo que antes parecía una diferencia entre categorías era ruido de captura.
 
@@ -389,3 +390,35 @@ python3 practica5/src/limpieza.py
 > **Observación: valores imposibles que sobreviven a la regla de ±3σ**
 >
 > La regla de ±3σ no quita valores imposibles que caen dentro del rango: en el CSV limpio siguen `1234` tiempos de resolución negativos y `1192` niveles de prioridad ≤ 0. No los eliminamos porque el enunciado fija la estrategia de referencia, pero hay que tenerlos en cuenta en la P6. Además, la moda imputada hace que `Seguridad` tenga unos 3,700 registros más que las otras categorías.
+
+### Práctica 6 — Análisis exploratorio y visualización con Matplotlib
+
+Análisis exploratorio del dataset limpio de la P5 (`practica5/resultados/tickets_soporte-limpio.csv`, `92928` filas) con pandas y Matplotlib, sin Seaborn. El script guarda las figuras sin mostrarlas (no usa `plt.show()`).
+El script `practica6/src/eda_matplotlib.py` genera en `practica6/resultados/`:
+`eda_estadisticas.json`:
+estadística descriptiva y sesgo de las dos numéricas;
+outliers por IQR;
+correlación de Pearson;
+tendencia por mes, día y hora;
+variables derivadas.
+`fig1_histograma.png`: histograma de `tiempo_resolucion_hrs` con la media y la mediana marcadas.
+`fig2_boxplot.png`: una caja por cada una de las 7 categorías, ordenadas por mediana.
+`fig3_tendencia.png`: el promedio por mes y el promedio por hora, en dos paneles.
+`fig4_correlacion.png`: scatter de `nivel_prioridad` contra `tiempo_resolucion_hrs`, coloreado por categoría, con el coeficiente en el título.
+Las variables derivadas son `mes`, `dia_semana` (0 = lunes), `hora` y la longitud en caracteres de `descripcion_ticket`. El script verifica con `assert` que los rangos sean correctos (mes 1–12, día 0–6, hora 0–23) y que el 2024-01-01 caiga en lunes.
+Hallazgos
+El tiempo de resolución está sesgado a la derecha. Sobre `92928` tickets, la media es `12.08` h y la mediana `9.40` h: la media queda `2.68` h (un 29 %) por encima de la mediana, con un sesgo de `3.06`. La mediana describe mejor un ticket típico. Por IQR, `2549` tickets (`2.74%`) caen fuera de `[-18.95, 39.05]` h (`fig1`).
+Los tickets de fin de semana tardan más del doble.
+El sábado promedia `20.44` h (`12647` tickets) y el domingo `20.52` h (`12668` tickets), contra entre `8.66` y `8.94` h de lunes a viernes (entre `12547` y `12991` tickets por día). Como todos los días tienen un volumen parecido, el pico no viene de un grupo chico.
+Por mes, el promedio baja de `14.46` h en enero a `9.82` h en diciembre, con entre `6946` y `7617` tickets por mes (`fig3`).
+No encontré relación entre la prioridad y el tiempo de resolución. El Pearson global es `r = -0.07` (débil negativa). Dentro de cada categoría va de `-0.062` a `-0.081`, así que no hay una mezcla de categorías que esté escondiendo o inflando la correlación (`fig4`). Tampoco encontré diferencia entre categorías: sus medianas casi coinciden (`fig2`) y sus promedios van de `11.97` a `12.27` h.
+Notas de método
+Picos por promedio, no por volumen. El JSON reporta `mes_pico = 1`, `dia_pico = domingo` y `hora_pico = 1` (`15.66` h sobre `3422` tickets), que son los picos del promedio. No usamos el volumen por hora porque está distorsionado: la hora 0 concentra `8815` tickets contra unos 3,500 en cada una de las demás, pero son las `5303` fechas que llegaron sin hora y que la P5 dejó a las `00:00:00`.
+Outliers por IQR. Los porcentajes (`2.74%` en `tiempo_resolucion_hrs` y `4.06%` en `nivel_prioridad`) quedan por debajo del 5 %. En la `fig2` las 7 cajas están al mismo nivel, así que la columna no es una mezcla de categorías con niveles distintos.
+Jitter en la `fig4`. `nivel_prioridad` es discreta, así que al eje x se le agregó un jitter de ±0.15 (indicado en la etiqueta) para que los puntos no se apilen en columnas. Los puntos se dibujan en orden aleatorio con `alpha=0.15`.
+Las `3688` filas sin `timestamp` no entran en los promedios temporales.
+Para ejecutarlo, desde la raíz del repositorio (con el entorno virtual `.venv` activo):
+
+```bash
+python3 practica6/src/eda_matplotlib.py
+```

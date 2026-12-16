@@ -80,13 +80,93 @@ def outliers_iqr(serie):
     }
 
 
+def interpretar_r(r):
+    a = abs(r)
+    fuerza = "debil" if a < 0.3 else ("moderada" if a <= 0.7 else "fuerte")
+    signo = "positiva" if r >= 0 else "negativa"
+    return f"{fuerza} {signo}"
+
+
+def correlacion(df):
+    r = df[COL_NUM_1].corr(df[COL_NUM_2])
+    # Correlacion dentro de cada categoria (no va en el JSON, va en el README)
+    por_grupo = pd.Series({
+        cat: g[COL_NUM_1].corr(g[COL_NUM_2])
+        for cat, g in df.groupby(COL_CATEGORICA)
+    })
+    info = {
+        "columnas": [COL_NUM_1, COL_NUM_2],
+        "coeficiente_pearson": float(r),
+        "interpretacion": interpretar_r(r),
+    }
+    return info, por_grupo
+
+
+def tendencia_temporal(df):
+    por_mes = df.groupby("mes")[COL_NUM_1].agg(["mean", "count"])
+    por_dia = df.groupby("dia_nombre")[COL_NUM_1].agg(["mean", "count"]).reindex(ORDEN_DIAS)
+    por_hora = df.groupby("hora")[COL_NUM_1].agg(["mean", "count"])
+
+    info = {
+        "promedio_por_mes": {str(int(k)): float(v) for k, v in por_mes["mean"].items()},
+        "mes_pico": int(por_mes["mean"].idxmax()),
+        "promedio_por_dia_semana": {k: float(v) for k, v in por_dia["mean"].items()},
+        "dia_pico": por_dia["mean"].idxmax(),
+        "promedio_por_hora": {str(int(k)): float(v) for k, v in por_hora["mean"].items()},
+        "hora_pico": int(por_hora["mean"].idxmax()),
+    }
+    conteos = {"mes": por_mes, "dia": por_dia, "hora": por_hora}
+    return info, conteos
+
+
+def redondear(obj):
+    if isinstance(obj, dict):
+        return {k: redondear(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [redondear(v) for v in obj]
+    if hasattr(obj, "item"):
+        obj = obj.item()
+    if isinstance(obj, float):
+        return round(obj, 2)
+    return obj
+
+
 def main():
+    DIR_RESULTADOS.mkdir(parents=True, exist_ok=True)
     df = cargar_y_derivar(ARCHIVO_ENTRADA)
-    print("Filas:", len(df))
-    print(describir_columna(df[COL_NUM_1]))
-    print(describir_columna(df[COL_NUM_2]))
-    print(outliers_iqr(df[COL_NUM_1]))
-    print(outliers_iqr(df[COL_NUM_2]))
+
+    info_corr, corr_grupo = correlacion(df)
+    info_tend, conteos = tendencia_temporal(df)
+
+    resultado = {
+        "archivo": ARCHIVO_ENTRADA.name,
+        "pareja": PAREJA,
+        "seed": SEED,
+        "n_filas": len(df),
+        "estadisticas_numerica_1": describir_columna(df[COL_NUM_1]),
+        "estadisticas_numerica_2": describir_columna(df[COL_NUM_2]),
+        "outliers_iqr": {
+            "numerica_1": outliers_iqr(df[COL_NUM_1]),
+            "numerica_2": outliers_iqr(df[COL_NUM_2]),
+        },
+        "correlacion": info_corr,
+        "tendencia_temporal": info_tend,
+        "variables_derivadas": {
+            "hora_extraida_de": "timestamp",
+            "dia_semana_extraido_de": "timestamp",
+            "mes_extraido_de": "timestamp",
+            "longitud_texto_de": COL_TEXTO,
+        },
+    }
+    with open(DIR_RESULTADOS / "eda_estadisticas.json", "w", encoding="utf-8") as f:
+        json.dump(redondear(resultado), f, indent=2, ensure_ascii=False)
+
+    # Informacion de apoyo para el README (no va en el JSON)
+    print("Correlacion dentro de cada categoria:")
+    print(corr_grupo.round(3).to_string())
+    for nombre, tabla in conteos.items():
+        print(f"\nPromedio y conteo por {nombre}:")
+        print(tabla.round(2).to_string())
 
 
 if __name__ == "__main__":

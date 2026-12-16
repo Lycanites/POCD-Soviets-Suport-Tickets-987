@@ -20,6 +20,35 @@ DIR_RESULTADOS = RAIZ / "practica5" / "resultados"
 ARCHIVO_SALIDA = DIR_RESULTADOS / f"{TEMA}-limpio.csv"
 ARCHIVO_LOG = DIR_RESULTADOS / "log_limpieza.json"
 
+PATRON_EMAIL = r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$"
+
+MESES = {
+    "enero": "01", "febrero": "02", "marzo": "03", "abril": "04",
+    "mayo": "05", "junio": "06", "julio": "07", "agosto": "08",
+    "septiembre": "09", "octubre": "10", "noviembre": "11", "diciembre": "12",
+}
+PATRON_ESPANOL = re.compile(r"^\s*(\d{1,2})\s+de\s+(\w+)\s+de\s+(\d{4})\s*$", re.IGNORECASE)
+
+# Cada formato de fecha se reconoce con una regex y se convierte con su formato
+# explicito. Asi no se le deja a pandas adivinar si "08-12-24" es dia-mes o mes-dia.
+FORMATOS_FECHA = [
+    # (nombre en la bitacora, regex, formato strptime)
+    ("YYYY-MM-DD HH:MM:SS", r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$", "%Y-%m-%d %H:%M:%S"),
+    ("DD/MM/YYYY HH:MM", r"^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$", "%d/%m/%Y %H:%M"),
+    ("MM-DD-YYYY", r"^\d{2}-\d{2}-\d{4}$", "%m-%d-%Y"),
+    ("YYYYMMDD", r"^\d{8}$", "%Y%m%d"),
+    ("DD-MM-YY HH:MM:SS", r"^\d{2}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$", "%d-%m-%y %H:%M:%S"),
+]
+
+# Patrones de telefono, solo para reportar que formatos se encontraron
+FORMATOS_TELEFONO = [
+    ("XX-XXXX-XXXX", r"^\d{2}-\d{4}-\d{4}$"),
+    ("solo digitos", r"^\d{10}$"),
+    ("con espacios", r"^\d{2} \d{4} \d{4}$"),
+    ("+52 prefijo", r"^\+52"),
+    ("(XX) XXXX-XXXX", r"^\(\d{2}\) \d{4}-\d{4}$"),
+]
+
 def leer_dataset(ruta):
     """Lee el CSV de ruido. Todo como texto salvo las dos numericas."""
     df = pd.read_csv(ruta, sep="|", dtype=str, keep_default_na=True)
@@ -59,18 +88,113 @@ def estandarizar_categorica(df, col):
     }
     return df, info
 
+def traducir_fecha_espanol(valor):
+    """'15 de septiembre de 2023' -> '2023-09-15 00:00:00'. Lo demas, igual."""
+    if not isinstance(valor, str):
+        return valor
+    m = PATRON_ESPANOL.match(valor)
+    if m is None:
+        return valor
+    dia, mes, anio = m.groups()
+    numero = MESES.get(mes.lower())
+    if numero is None:
+        return valor
+    return f"{anio}-{numero}-{dia.zfill(2)} 00:00:00"
 
+
+def corregir_fechas(df, col="timestamp"):
+    """Convierte todos los formatos a 'YYYY-MM-DD HH:MM:SS' (texto)."""
+    original = df[col].copy()
+    texto = original.str.strip()
+
+    convertida = pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns]")
+    encontrados = []
+
+    # Mes en espanol: primero se detecta y traduce, porque to_datetime no lo entiende
+    es_espanol = texto.str.match(PATRON_ESPANOL, na=False)
+    if es_espanol.any():
+        encontrados.append("DD de mes de YYYY")
+        traducido = texto[es_espanol].apply(traducir_fecha_espanol)
+        convertida[es_espanol] = pd.to_datetime(traducido, format="%Y-%m-%d %H:%M:%S",
+                                                errors="coerce")
+
+    for nombre, regex, formato in FORMATOS_FECHA:
+        mascara = texto.str.match(regex, na=False)
+        if not mascara.any():
+            continue
+        if nombre != "YYYY-MM-DD HH:MM:SS":
+            encontrados.append(nombre)
+        convertida[mascara] = pd.to_datetime(texto[mascara], format=formato, errors="coerce")
+
+    # NaT que creamos nosotros: tenian texto y no se pudieron convertir
+    nat_creados = int((original.notna() & convertida.isna()).sum())
+
+    df[col] = convertida.dt.strftime("%Y-%m-%d %H:%M:%S")  # NaT -> NaN
+    cambiadas = original.notna() & (original != df[col])
+
+    info = {
+        "n_fechas_corregidas": int(cambiadas.sum()),
+        "formato_destino": "YYYY-MM-DD HH:MM:SS",
+        "formatos_encontrados": encontrados,
+    }
+    # No va en el JSON (no es campo literal), pero se revisa en consola
+    print(f"Fechas que no se pudieron convertir (NaT creados): {nat_creados}")
+    return df, info
+
+def normalizar_telefono(valor):
+    """Deja XX-XXXX-XXXX. >10 digitos: ultimos 10. <10: vacio (truncado)."""
+    if not isinstance(valor, str):
+        return valor
+    digitos = re.sub(r"\D", "", valor)
+    if len(digitos) < 10:
+        return None
+    digitos = digitos[-10:]
+    return f"{digitos[:2]}-{digitos[2:6]}-{digitos[6:]}"
+
+
+def corregir_telefonos(df, col="telefono"):
+    original = df[col].copy()
+    no_nulos = original.dropna()
+
+    encontrados = []
+    for nombre, regex in FORMATOS_TELEFONO:
+        if no_nulos.str.match(regex).any() and nombre != "XX-XXXX-XXXX":
+            encontrados.append(nombre)
+    digitos = no_nulos.str.replace(r"\D", "", regex=True)
+    if (digitos.str.len() < 10).any():
+        encontrados.append("truncado")
+
+    df[col] = original.apply(normalizar_telefono)
+    cambiados = original.notna() & (original != df[col])
+    info = {
+        "n_telefonos_corregidos": int(cambiados.sum()),
+        "formato_destino": "XX-XXXX-XXXX",
+        "formatos_encontrados": encontrados,
+    }
+    truncados = int((original.notna() & df[col].isna()).sum())
+    print(f"Telefonos truncados que quedaron vacios: {truncados}")
+    return df, info
+
+def marcar_emails(df, col="email"):
+    valido = df[col].str.match(PATRON_EMAIL, na=False)
+    df["email_valido"] = valido.astype(bool)
+    invalidos = int((df[col].notna() & ~valido).sum())
+    return df, {"n_emails_invalidos_marcados": invalidos, "columna_agregada": "email_valido"}
 
 def main():
     df = leer_dataset(ARCHIVO_ENTRADA)
     print("Filas de entrada:", len(df))
 
     df, info_dup = eliminar_duplicados(df)
-    print("Duplicados eliminados:", info_dup["n_eliminados"])
-
     df, info_cat = estandarizar_categorica(df, COL_CATEGORICA)
-    print("Categorica:", info_cat)
-    print("Categorias distintas:", df[COL_CATEGORICA].nunique())
+    df, info_fecha = corregir_fechas(df)
+    df, info_tel = corregir_telefonos(df)
+    df, info_email = marcar_emails(df)
+
+    for nombre, info in (("duplicados", info_dup), ("categorica", info_cat),
+                         ("fechas", info_fecha), ("telefonos", info_tel),
+                         ("emails", info_email)):
+        print(nombre, info)
 
 
 if __name__ == "__main__":

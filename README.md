@@ -340,3 +340,52 @@ Para ejecutarlo desde la raíz del repositorio (con el entorno virtual `.venv` a
 ```bash
 python3 practica4/src/exploracion_pandas.py
 ```
+
+### Práctica 5 — Limpieza integral del dataset
+
+Limpieza del dataset completo (`tickets_soporte-ruido_100000.csv`, semilla `987`, 103,000 filas) con **pandas** y **regex**, en los ocho pasos y el orden que fija el enunciado. El archivo original se lee y nunca se modifica.
+
+El script `practica5/src/limpieza.py` (una función por paso) genera en `practica5/resultados/`:
+
+- `tickets_soporte-limpio.csv`: separado por coma, sin índice, con las 9 columnas originales más `email_valido`.
+- `log_limpieza.json`: la bitácora de cada paso.
+
+**Cuentas:** `103000` filas de entrada − `3000` duplicados − `2691` outliers de `tiempo_resolucion_hrs` − `4365` outliers de `nivel_prioridad` − `16` filas por nulos = **`92928` filas de salida**. El script verifica con un `assert` que la resta cuadre.
+
+#### Decisiones y filas afectadas
+
+- **Duplicados:** `drop_duplicates()` sobre todas las columnas, `3000` filas eliminadas (las mismas que se detectaron en la P4).
+- **Categórica:** `.str.strip().str.title()`. Las 28 variantes de la P4 colapsan a las **7 categorías reales**; cambiaron `5742` celdas. Solo se cuentan las que tenían valor, porque en pandas `NaN != NaN` da `True`.
+- **Fechas (criterio para las ambiguas):** en lugar de `format="mixed"`, cada formato se reconoce con una regex y se convierte con su formato explícito, para que pandas no adivine el orden de día y mes:
+  - `DD/MM/YYYY HH:MM` (con diagonal) → día primero;
+  - `MM-DD-YYYY` (guiones, año de 4 dígitos) → mes primero;
+  - `DD-MM-YY HH:MM:SS` (año de 2 dígitos) → día primero;
+  - `YYYYMMDD` → formato compacto;
+  - `DD de mes de YYYY` → el mes se traduce del español con un diccionario antes de convertir.
+
+  Se corrigieron `9606` fechas y la conversión creó **`0` NaT**. Las fechas que venían sin hora quedan a las `00:00:00`.
+- **Teléfonos:** se extraen los dígitos. Con más de 10 se toman los últimos 10 (prefijo `+52`); con menos de 10 se dejan vacíos porque están truncados. Se corrigieron `9609`, de los cuales `1912` truncados quedaron vacíos.
+- **Correos:** no se corrigen, solo se marcan en `email_valido`. Hay `7682` inválidos, contra `7891` de la P4 sobre las 103,000 filas: un 2.6 % menos, en línea con el 2.91 % de duplicados que ya se quitaron.
+- **Punto decimal recorrido:** los valores mayores que media + 5σ (σ muestral) se dividen entre 10 y se redondean a 2 decimales: `262` en `tiempo_resolucion_hrs` y `109` en `nivel_prioridad`.
+- **Outliers (criterio):** después de corregir los decimales se eliminan las filas fuera de ±3σ (σ muestral, `Series.std()`). Se procesa primero `tiempo_resolucion_hrs` (`2691` filas) y luego `nivel_prioridad` (`4365` filas), en secuencia, para no contar dos veces una fila.
+- **Nulos (criterio):** se eliminan las filas con más de 3 de las 9 columnas originales vacías (`16` filas). Se imputa la mediana en las numéricas (`3791` y `3867` valores) y la moda en la categórica (`3709` valores, todos a `Seguridad`).
+
+#### Comparación con la agrupación de la P4
+
+| | Categoría con promedio más alto | Categoría con promedio más bajo | Categorías |
+|---|---|---|:---:|
+| P4 (sin limpiar) | `"  Conexion  "` — `25.44` h (n = 253) | `"FACTURACION"` — `14.93` h (n = 265) | 28 |
+| P5 (limpio) | `Otro` — `12.27` h | `Conexion` — `11.97` h | 7 |
+
+En la P4, los dos extremos salían de variantes mal capturadas con unos 250 registros, y entre el más alto y el más bajo había 10.51 h de diferencia. Con los datos limpios, las 7 categorías quedan entre `11.97` y `12.27` h: una diferencia de `0.30` h. `Conexion` pasa de tener el promedio más alto (en su variante con espacios) a tener el más bajo. El ranking cambió por completo y lo que antes parecía una diferencia entre categorías era ruido de captura.
+
+Para ejecutarlo, desde la raíz del repositorio (con el entorno virtual `.venv` activo):
+
+```bash
+python3 practica5/src/limpieza.py
+```
+
+> [!NOTE]
+> **Observación: valores imposibles que sobreviven a la regla de ±3σ**
+>
+> La regla de ±3σ no quita valores imposibles que caen dentro del rango: en el CSV limpio siguen `1234` tiempos de resolución negativos y `1192` niveles de prioridad ≤ 0. No los eliminamos porque el enunciado fija la estrategia de referencia, pero hay que tenerlos en cuenta en la P6. Además, la moda imputada hace que `Seguridad` tenga unos 3,700 registros más que las otras categorías.

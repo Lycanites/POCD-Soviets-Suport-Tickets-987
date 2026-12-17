@@ -137,6 +137,64 @@ Se realizaron las siguientes correcciones:
 
 ## Observaciones del profesor
 
+### Práctica 6 — evaluación (16-dic-2026)
+
+**Calificación: 100 / 100**
+
+Entregada el **15-dic-2026 a las 23:20**, dentro del plazo (la entrega cerraba el lun 15-dic), así que no lleva penalización por retraso.
+
+**Práctica correcta.** Los 12 criterios salieron completos: el resultado coincide campo por campo con la solución de referencia de su tema y su semilla —conteos exactos y valores numéricos dentro de tolerancia— y el código cumple todos los requisitos. Nada que corregir.
+
+**Lo que destaca:** Práctica correcta en los doce criterios, cerrando las seis prácticas del curso completas.
+
+**Desglose:**
+
+| Criterio | Obtenido | Máximo |
+|---|:---:|:---:|
+| Nombres exactos de los entregables | 6 | 6 |
+| Requisitos de Git (3+ commits, rama integrada) | 7 | 7 |
+| Requisitos de código (4 funciones, matplotlib, sin seaborn) | 9 | 9 |
+| Encabezado del JSON: archivo, pareja, seed | 4 | 4 |
+| Las cuatro figuras (nombre literal y > 20 KB) | 18 | 18 |
+| `n_filas` (coincide con su propio CSV limpio) | 4 | 4 |
+| `estadisticas_numerica_1` (8 números + sesgo) | 12 | 12 |
+| `estadisticas_numerica_2` (8 números + sesgo) | 10 | 10 |
+| `outliers_iqr` (método IQR en las dos numéricas) | 12 | 12 |
+| `correlacion` (Pearson e interpretación) | 8 | 8 |
+| `tendencia_temporal` (mes, día y hora) | 7 | 7 |
+| `variables_derivadas` | 3 | 3 |
+| **Total** | **100** | **100** |
+
+### Práctica 5 — evaluación (16-dic-2026)
+
+**Calificación: 100 / 100**
+
+Entregada el **15-dic-2026 a las 22:41**, dentro del plazo (la entrega cerraba el lun 15-dic), así que no lleva penalización por retraso.
+
+**Práctica correcta.** Los 14 criterios salieron completos: el resultado coincide campo por campo con la solución de referencia de su tema y su semilla —conteos exactos y valores numéricos dentro de tolerancia— y el código cumple todos los requisitos. Nada que corregir.
+
+**Lo que destaca:** Práctica correcta, con 14 funciones y las cuentas de filas cuadrando al primer intento, que es donde más equipos tropezaron.
+
+**Desglose:**
+
+| Criterio | Obtenido | Máximo |
+|---|:---:|:---:|
+| Nombres exactos de los 3 entregables | 8 | 8 |
+| Requisitos de Git (3+ commits, rama integrada) | 8 | 8 |
+| Requisitos de código (5 funciones, pandas) | 8 | 8 |
+| Encabezado de la bitácora | 4 | 4 |
+| El `{tema}-limpio.csv` releído y verificado | 16 | 16 |
+| `filas_entrada` / `filas_salida` y que las cuentas cuadren | 6 | 6 |
+| `duplicados` | 3 | 3 |
+| `categorica` (paso 2) | 7 | 7 |
+| `formatos_fecha` (paso 3) | 7 | 7 |
+| `formatos_telefono` (paso 4) | 6 | 6 |
+| `emails` (paso 5) | 4 | 4 |
+| `outliers` (pasos 6 y 7) | 10 | 10 |
+| `valores_faltantes` (paso 8) | 6 | 6 |
+| `agrupacion_datos_limpios` (paso 9) | 7 | 7 |
+| **Total** | **100** | **100** |
+
 ### Práctica 4 — evaluación (9-dic-2026)
 
 **Calificación: 100 / 100**
